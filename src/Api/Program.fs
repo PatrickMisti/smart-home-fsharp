@@ -2,6 +2,7 @@ module Api.Program
 
 open System
 open Akka.Hosting
+open Akka.Logger.Serilog
 open Akka.Persistence.Sql.Hosting
 open Fable.Remoting.Giraffe
 open Fable.Remoting.Server
@@ -9,7 +10,11 @@ open Giraffe
 open Microsoft.AspNetCore.Builder
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
+open Serilog
 open Shared
+
+[<Literal>]
+let exitCode = 0
 
 let remotingHandler: HttpHandler =
     Remoting.createApi ()
@@ -26,7 +31,7 @@ let webApp: HttpHandler =
 
 let configureAkka (persistence: Persistence.PersistenceOptions) (akka: AkkaConfigurationBuilder) (_: IServiceProvider) =
     akka
-        .ConfigureLoggers(fun loggers -> loggers.AddLoggerFactory() |> ignore)
+        .ConfigureLoggers(fun loggers -> loggers.AddLogger<SerilogLogger>() |> ignore)
         .WithSqlPersistence(
             connectionString = persistence.ConnectionString,
             providerName = persistence.Provider,
@@ -38,6 +43,9 @@ let configureAkka (persistence: Persistence.PersistenceOptions) (akka: AkkaConfi
 let main args =
     let builder = WebApplication.CreateBuilder(args)
 
+    builder.Host.UseSerilog(fun context _ logging -> logging.ReadFrom.Configuration(context.Configuration) |> ignore)
+    |> ignore
+
     let persistence = Persistence.load builder.Configuration
 
     builder.Services.AddGiraffe() |> ignore
@@ -47,4 +55,4 @@ let main args =
     app.UseGiraffe webApp
     app.Run()
 
-    0
+    exitCode

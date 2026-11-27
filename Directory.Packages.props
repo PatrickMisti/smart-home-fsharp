@@ -1,18 +1,19 @@
 <Project>
-
   <!-- Central Package Management: Versionen nur hier pflegen,
        in den .fsproj-Dateien nur <PackageReference Include="..." /> ohne Version -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
-
   <!-- F# Core: zentral gepinnt, damit alle Projekte dieselbe Version nutzen.
        Bleibt auf 10.1.x, weil Fable.Remoting FSharp.Core < 10.2 verlangt. -->
   <ItemGroup>
     <PackageVersion Include="FSharp.Core" Version="10.1.404" />
+    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Include="Serilog.Settings.Configuration" Version="11.0.0" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
   </ItemGroup>
-
   <!-- Aktoren / Event Sourcing -->
   <ItemGroup>
     <PackageVersion Include="Akka" Version="1.5.75" />
@@ -20,19 +21,17 @@
     <PackageVersion Include="Akka.Persistence" Version="1.5.75" />
     <PackageVersion Include="Akka.Persistence.Sql" Version="1.5.73" />
     <PackageVersion Include="Akka.Persistence.Sql.Hosting" Version="1.5.73" />
+    <PackageVersion Include="Akka.Logger.Serilog" Version="1.5.69" />
   </ItemGroup>
-
   <!-- Messaging -->
   <ItemGroup>
     <PackageVersion Include="MQTTnet" Version="5.2.0.1603" />
   </ItemGroup>
-
   <!-- Web / API -->
   <ItemGroup>
     <PackageVersion Include="Giraffe" Version="8.3.0" />
     <PackageVersion Include="Fable.Remoting.Giraffe" Version="6.1.0" />
   </ItemGroup>
-
   <!-- UI (Fable / Elmish) -->
   <ItemGroup>
     <PackageVersion Include="Fable.Core" Version="5.6.1" />
@@ -43,18 +42,15 @@
     <PackageVersion Include="Feliz" Version="3.4.0" />
     <PackageVersion Include="Fable.Remoting.Client" Version="8.0.0" />
   </ItemGroup>
-
   <!-- Transitive Sicherheits-Pins (Fable.Remoting.Server zieht sonst WebUtilities 2.3.0, GHSA-6527-9fp8-r4x6) -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
   </ItemGroup>
-
   <!-- Datenbanken -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
-
   <!-- Tests -->
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
@@ -62,5 +58,4 @@
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
   </ItemGroup>
-
 </Project>
