@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <Compile Include="MqttConnector.fs" />
     <Compile Include="Persistence.fs" />
     <Compile Include="SmartHomeApi.fs" />
     <Compile Include="Program.fs" />

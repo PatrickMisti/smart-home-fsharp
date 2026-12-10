@@ -1,4 +1,4 @@
-﻿module Tests
+﻿module Api.Tests.Tests
 
 open Xunit
 open Api

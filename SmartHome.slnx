@@ -6,5 +6,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Api.Tests/Api.Tests.fsproj" />
+    <Project Path="tests/Shared.Tests/Shared.Tests.fsproj" Id="9d9f9867-1fef-42d8-ba14-ebab970ef9fa" />
   </Folder>
 </Solution>
