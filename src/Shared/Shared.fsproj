@@ -6,7 +6,6 @@
 
   <ItemGroup>
     <Compile Include="Zigbee\Domain.fs" />
-    <Compile Include="Zigbee\ZigbeeToDomainParser.fs" />
     <Compile Include="Api.fs" />
   </ItemGroup>
 

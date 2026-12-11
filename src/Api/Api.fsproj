@@ -1,7 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <Compile Include="MqttConnector.fs" />
+    <Compile Include="Stub\StubData.fs" />
+    <Compile Include="Mqtt\Parser\ResultBuilder.fs" />
+    <Compile Include="Mqtt\Parser\Patterns.fs" />
+    <Compile Include="Mqtt\Parser\Decode.fs" />
+    <Compile Include="Mqtt\Parser\ZigbeeToDomainParser.fs" />
+    <Compile Include="Mqtt\MqttConnector.fs" />
     <Compile Include="Persistence.fs" />
     <Compile Include="SmartHomeApi.fs" />
     <Compile Include="Program.fs" />
@@ -27,6 +32,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="ZigbeeService.fs" />
+    <Folder Include="Stub\" />
   </ItemGroup>
 
 </Project>

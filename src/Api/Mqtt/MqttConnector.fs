@@ -1,4 +1,4 @@
-﻿namespace Api
+﻿namespace Api.Mqtt
 
 open MQTTnet
 open Serilog

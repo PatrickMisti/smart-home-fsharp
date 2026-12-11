@@ -8,6 +8,7 @@ open System.Text.Json
 open System.Threading.Tasks
 open Xunit
 open Api
+open Api.Mqtt
 
 let private host = Environment.GetEnvironmentVariable "MQTT_HOST" |> Option.ofObj |> Option.defaultValue "rasp5"
 
