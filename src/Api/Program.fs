@@ -50,6 +50,7 @@ let main args =
 
     builder.Services.AddGiraffe() |> ignore
     builder.Services.AddAkka("smart-home", configureAkka persistence) |> ignore
+    builder.Services.AddHostedService<ZigbeeService.ZigbeeService>() |> ignore
 
     let app = builder.Build()
     app.UseGiraffe webApp
