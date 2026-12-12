@@ -1,4 +1,4 @@
-namespace Api.Mqtt.Parser
+namespace Api.Builder
 
 type ResultBuilder() =
     member _.Return(value) = Ok value

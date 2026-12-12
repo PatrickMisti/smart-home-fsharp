@@ -3,6 +3,7 @@ module Api.Mqtt.Parser.ZigbeeToDomainParser
 open System
 open System.Text.Json
 open Shared.Zigbee.Domain
+open Api.Builder
 
 let private optionalString name e =
     e |> Decode.optionalField name Decode.asString |> Result.map (Option.defaultValue "")

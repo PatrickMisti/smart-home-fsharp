@@ -31,11 +31,14 @@ module MqttConnector =
                 Task.CompletedTask)
          )
 
+        log.Information "Connecting to mqtt borker ..."
         let options = MqttClientOptionsBuilder().WithTcpServer(host, port).Build()
 
         do! client.ConnectAsync(options)
             |> Async.AwaitTask
             |> Async.Ignore
+
+        log.Information "Connected to mqtt broker"
 
         return {
             Publish = fun topic payload -> client.PublishStringAsync(topic, payload) |> Async.AwaitTask |> Async.Ignore

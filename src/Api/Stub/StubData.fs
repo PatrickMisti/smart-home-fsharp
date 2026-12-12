@@ -2,6 +2,8 @@ namespace Api.Stub
 
 open System
 open System.Text.Json
+open Api.Mqtt
+open Serilog
 
 module StubData =
     /// Payload of zigbee2mqtt/bridge/devices with only the Shelly power strip, taken from doc/mqtt-proto.txt.
@@ -1244,9 +1246,45 @@ module StubData =
 
 module StubService =
     open StubData
+
+    let log = Log.ForContext("Stubservice", "Mock")
     /// Payload of zigbee2mqtt/plug/shelly with random switch states and power per channel.
     /// Pass a seeded Random to get the same payload every time.
     let randomPowerChange (random: Random) : string =
         let values = [ yield! channels |> List.collect (channelValues random); "linkquality", toJson (random.Next 256) ]
         JsonSerializer.Serialize(dict values)
+
+    [<Literal>]
+    let DeviceTopic = "zigbee2mqtt/bridge/devices"
+
+    [<Literal>]
+    let ShellyTopic = "zigbee2mqtt/#"
+
+    let subscribe (random:Random) (topic: string): IObservable<Message> =
+        log.Information "Connecting to mqtt mock ..."
+        match topic with
+        | DeviceTopic -> 
+            { new IObservable<Message> with 
+                member _.Subscribe (observer: IObserver<Message>): IDisposable = 
+                  observer.OnNext { Topic = topic; Payload = StubData.zigbeeDevicesJson} 
+                  {new IDisposable with member _.Dispose () = () } }
+        | ShellyTopic -> 
+            { new IObservable<Message> with
+                member _.Subscribe (observer: IObserver<Message>): IDisposable = 
+                  let timer = new Timers.Timer(TimeSpan.FromSeconds 2.0)
+                  timer.Elapsed.Add(fun _ -> observer.OnNext { Topic = topic; Payload = randomPowerChange(random)})
+                  timer.Start()
+                  timer :> IDisposable }
+        | _ -> Event<Message>().Publish :> IObservable<Message>
+
+    let connect: Async<MqttConnection> =
+        let connection = 
+            async.Return
+                {
+                    Publish = fun _ _ -> async.Return()
+                    Subscribe = fun topic -> async.Return(subscribe Random.Shared topic)
+                    Dispose = ignore
+                }
+        log.Information "Connected to mqtt mock ..."
+        connection
             

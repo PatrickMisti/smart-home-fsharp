@@ -2,6 +2,7 @@ module Api.Mqtt.Parser.Decode
 
 open System.Text.Json
 open Shared.Zigbee.Domain
+open Api.Builder
 
 let private kindError (name: string) (expected: string) (e: JsonElement) =
     Error $"field {name}: expected {expected}, got {e.ValueKind}"
