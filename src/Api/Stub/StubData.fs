@@ -1246,6 +1246,9 @@ module StubData =
 
 module StubService =
     open StubData
+    open Akka
+    open Akka.Streams
+    open Akka.Streams.Dsl
 
     let log = Log.ForContext("Stubservice", "Mock")
     /// Payload of zigbee2mqtt/plug/shelly with random switch states and power per channel.
@@ -1260,22 +1263,17 @@ module StubService =
     [<Literal>]
     let ShellyTopic = "zigbee2mqtt/#"
 
-    let subscribe (random:Random) (topic: string): IObservable<Message> =
+    let subscribe (random:Random) (topic: string): Source<Message,NotUsed> =
         log.Information "Connecting to mqtt mock ..."
         match topic with
         | DeviceTopic -> 
-            { new IObservable<Message> with 
-                member _.Subscribe (observer: IObserver<Message>): IDisposable = 
-                  observer.OnNext { Topic = topic; Payload = StubData.zigbeeDevicesJson} 
-                  {new IDisposable with member _.Dispose () = () } }
+            Source.Single({Topic = DeviceTopic;Payload = StubData.zigbeeDevicesJson})
         | ShellyTopic -> 
-            { new IObservable<Message> with
-                member _.Subscribe (observer: IObserver<Message>): IDisposable = 
-                  let timer = new Timers.Timer(TimeSpan.FromSeconds 2.0)
-                  timer.Elapsed.Add(fun _ -> observer.OnNext { Topic = topic; Payload = randomPowerChange(random)})
-                  timer.Start()
-                  timer :> IDisposable }
-        | _ -> Event<Message>().Publish :> IObservable<Message>
+            Source
+                .Tick(TimeSpan.Zero, TimeSpan.FromSeconds 2.0, NotUsed.Instance)
+                .Select(fun _ -> {Topic = ShellyTopic; Payload = randomPowerChange random})
+                .MapMaterializedValue(fun _ -> NotUsed.Instance)
+        | _ -> Source.Empty()
 
     let connect: Async<MqttConnection> =
         let connection = 

@@ -21,6 +21,7 @@
     <PackageReference Include="Akka.Persistence.Sql" />
     <PackageReference Include="Akka.Persistence.Sql.Hosting" />
     <PackageReference Include="Akka.Logger.Serilog" />
+    <PackageReference Include="Akka.Streams" />
     <PackageReference Include="MQTTnet" />
     <PackageReference Include="Giraffe" />
     <PackageReference Include="Fable.Remoting.Giraffe" />
