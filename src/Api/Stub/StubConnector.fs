@@ -1244,7 +1244,7 @@ module StubData =
           $"current_{channel}", toJson (Math.Round(power / voltage, 2))
           $"ac_frequency_{channel}", toJson (between random 49.95 50.05) ]
 
-module StubService =
+module StubConnector =
     open StubData
     open Akka
     open Akka.Streams

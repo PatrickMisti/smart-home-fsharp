@@ -7,6 +7,7 @@ open System.Threading.Tasks
 open Akka.Streams.Dsl
 open Akka.Streams
 open Akka
+open Microsoft.Extensions.Configuration
 
 type Message = {Topic: string; Payload: string}
 
@@ -16,17 +17,25 @@ type MqttConnection = {
     Dispose: unit -> unit
 }
 
+[<CLIMutable>]
+type MqttAddress = {
+    Host: string 
+    Port: int
+    UseStab: bool
+}
+
+
 module MqttConnector = 
     let private BufferSize = 256
     let private OverflowSty = OverflowStrategy.Backpressure
     
     let private log = Log.ForContext("SourceContext", "MqttConnection")
 
-    let toMessage(event: MqttApplicationMessageReceivedEventArgs): Message =
+    let private toMessage(event: MqttApplicationMessageReceivedEventArgs): Message =
         {Topic = event.ApplicationMessage.Topic; 
          Payload = event.ApplicationMessage.ConvertPayloadToString()}
 
-    let combineQueueToMqtt(client: IMqttClient)(m: ISourceQueueWithComplete<Message>): NotUsed =
+    let private combineQueueToMqtt(client: IMqttClient)(m: ISourceQueueWithComplete<Message>): NotUsed =
         let handler = 
             Func<MqttApplicationMessageReceivedEventArgs, Task>(
                 fun x -> m.OfferAsync(toMessage x) :> Task)
@@ -71,3 +80,12 @@ module MqttConnector =
             Dispose = fun () -> client.Dispose()
         }
     }
+
+    let connectWithAddress(mqttAddress: MqttAddress) : Async<MqttConnection> =
+        connect mqttAddress.Host mqttAddress.Port
+    
+    let loadMqttAddress(mng: IConfiguration): MqttAddress =
+        match mng.GetSection("MqttConnection").Get<MqttAddress>() with
+        | NonNull address -> address
+        | _ -> failwith "Connection is not possible bc off config in appsettings"
+

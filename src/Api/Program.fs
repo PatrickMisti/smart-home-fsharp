@@ -1,6 +1,7 @@
 module Api.Program
 
 open System
+open Akka.FSharp
 open Akka.Hosting
 open Akka.Logger.Serilog
 open Akka.Persistence.Sql.Hosting
@@ -12,6 +13,8 @@ open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
 open Serilog
 open Shared
+open Api.ActorSystem
+open Microsoft.Extensions.Configuration
 
 [<Literal>]
 let exitCode = 0
@@ -37,6 +40,12 @@ let configureAkka (persistence: Persistence.PersistenceOptions) (akka: AkkaConfi
             providerName = persistence.Provider,
             autoInitialize = true
         )
+        .WithActors(
+            fun sys registry resolver -> 
+                let address = resolver.GetService<IConfiguration>()
+                let disp = spawn sys "dispatcher" (Dispatcher.createDispatcher address)
+                registry.Register<Dispatcher.DispatcherKey>(disp)
+        )
     |> ignore
 
 [<EntryPoint>]
@@ -50,7 +59,7 @@ let main args =
 
     builder.Services.AddGiraffe() |> ignore
     builder.Services.AddAkka("smart-home", configureAkka persistence) |> ignore
-    builder.Services.AddHostedService<ZigbeeService.ZigbeeService>() |> ignore
+    // builder.Services.AddHostedService<ZigbeeService.ZigbeeService>() |> ignore
 
     let app = builder.Build()
     app.UseGiraffe webApp

@@ -6,8 +6,8 @@
     <Compile Include="Mqtt\Parser\Decode.fs" />
     <Compile Include="Mqtt\Parser\ZigbeeToDomainParser.fs" />
     <Compile Include="Mqtt\MqttConnector.fs" />
-    <Folder Include="Stub\" />
-    <Compile Include="Stub\StubData.fs" />
+    <Compile Include="Stub\StubConnector.fs" />
+    <Compile Include="ActorSystem\Dispatcher.fs" />
     <Compile Include="Persistence.fs" />
     <Compile Include="SmartHomeApi.fs" />
     <Compile Include="ZigbeeService.fs" />
@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="Akka" />
+    <PackageReference Include="Akka.FSharp" />
     <PackageReference Include="Akka.Hosting" />
     <PackageReference Include="Akka.Persistence" />
     <PackageReference Include="Akka.Persistence.Sql" />
