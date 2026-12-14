@@ -8,6 +8,7 @@ open Akka.Streams.Dsl
 open Akka.Streams
 open Akka
 open Microsoft.Extensions.Configuration
+open Api.Builder.Utils
 
 type Message = {Topic: string; Payload: string}
 
@@ -84,8 +85,6 @@ module MqttConnector =
     let connectWithAddress(mqttAddress: MqttAddress) : Async<MqttConnection> =
         connect mqttAddress.Host mqttAddress.Port
     
-    let loadMqttAddress(mng: IConfiguration): MqttAddress =
-        match mng.GetSection("MqttConnection").Get<MqttAddress>() with
-        | NonNull address -> address
-        | _ -> failwith "Connection is not possible bc off config in appsettings"
+    let loadMqttAddress(mng: IConfiguration): MqttAddress = 
+        mng |> ConfigUtils.loadFromAppsettings<MqttAddress> "MqttConnection"
 

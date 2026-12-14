@@ -15,6 +15,10 @@ open Serilog
 open Shared
 open Api.ActorSystem
 open Microsoft.Extensions.Configuration
+open Akka.Remote.Hosting
+open Akka.Cluster.Hosting
+open Akka.Cluster.Sharding
+open Api.ActorSystem.Cluster
 
 [<Literal>]
 let exitCode = 0
@@ -32,8 +36,15 @@ let webApp: HttpHandler =
         RequestErrors.NOT_FOUND "Not found"
     ]
 
-let configureAkka (persistence: Persistence.PersistenceOptions) (akka: AkkaConfigurationBuilder) (_: IServiceProvider) =
+let configureAkka (cluster: ClusterOptions.ClusterSettings) (persistence: Persistence.PersistenceOptions) (akka: AkkaConfigurationBuilder) (_: IServiceProvider) =
     akka
+        .WithRemoting(cluster.Remote.Host, cluster.Remote.Port)
+        .WithClustering(ClusterOptions(SeedNodes = cluster.ClusterSeeds))
+        .WithShardRegion<ClusterSharding.ShardingKey>(
+            typeName = "device", 
+            entityPropsFactory = ClusterSharding.buildSchema, 
+            messageExtractor = ClusterSharding.buildExtractor, 
+            shardOptions = ShardOptions())
         .ConfigureLoggers(fun loggers -> loggers.AddLogger<SerilogLogger>() |> ignore)
         .WithSqlPersistence(
             connectionString = persistence.ConnectionString,
@@ -42,8 +53,9 @@ let configureAkka (persistence: Persistence.PersistenceOptions) (akka: AkkaConfi
         )
         .WithActors(
             fun sys registry resolver -> 
-                let address = resolver.GetService<IConfiguration>()
-                let disp = spawn sys "dispatcher" (Dispatcher.createDispatcher address)
+                let config = resolver.GetService<IConfiguration>()
+                let sharding = registry.Get<ClusterSharding.ShardingKey>()
+                let disp = spawn sys "dispatcher" (Dispatcher.create config sharding)
                 registry.Register<Dispatcher.DispatcherKey>(disp)
         )
     |> ignore
@@ -56,9 +68,10 @@ let main args =
     |> ignore
 
     let persistence = Persistence.load builder.Configuration
+    let cluster = ClusterOptions.loadConfig builder.Configuration
 
     builder.Services.AddGiraffe() |> ignore
-    builder.Services.AddAkka("smart-home", configureAkka persistence) |> ignore
+    builder.Services.AddAkka("smart-home", configureAkka cluster persistence) |> ignore
     // builder.Services.AddHostedService<ZigbeeService.ZigbeeService>() |> ignore
 
     let app = builder.Build()

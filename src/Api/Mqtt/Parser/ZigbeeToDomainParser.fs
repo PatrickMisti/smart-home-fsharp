@@ -105,7 +105,7 @@ let convertToDevice (e: JsonElement) : Result<Device, string> =
 let devices (e: JsonElement) : Result<Device list, string> = Decode.asList "devices" convertToDevice e
 
 /// Payload of zigbee2mqtt/<friendly_name>. Nested objects such as "update" are not scalar values and are skipped.
-let deviceState (address: IeeeAddress) (receivedAt: DateTimeOffset) (e: JsonElement) : Result<DeviceState, string> =
+let deviceState (receivedAt: DateTimeOffset) (e: JsonElement) : Result<DeviceState, string> =
     match e.ValueKind with
     | JsonValueKind.Object ->
         let values =
@@ -116,7 +116,7 @@ let deviceState (address: IeeeAddress) (receivedAt: DateTimeOffset) (e: JsonElem
                 |> Option.map (fun value -> property.Name, value))
             |> Map.ofSeq
 
-        Ok { Address = address; Values = values; ReceivedAt = receivedAt }
+        Ok { Values = values; ReceivedAt = receivedAt }
     | kind -> Error $"device state: expected object, got {kind}"
 
 /// Payload of zigbee2mqtt/bridge/state and zigbee2mqtt/<friendly_name>/availability.

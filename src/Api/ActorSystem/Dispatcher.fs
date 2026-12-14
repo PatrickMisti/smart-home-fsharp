@@ -11,6 +11,11 @@ open Akka.Streams
 open Akka.Streams.Dsl
 open Akka
 open MQTTnet.Exceptions
+open System.Threading.Tasks
+open Api.Builder.Utils
+open Api.Mqtt.Parser
+open System.Text.Json
+open Api.Builder
 
 
 module MqttConnActor =
@@ -86,14 +91,65 @@ module MqttConnActor =
         
         startConnect()
         connecting ()
+
+module PipeBuilder =
+    open Shared.Zigbee.Domain
+    open Api.Builder.Utils.GeneralUtils
+    open Api.Mqtt.Parser.ZigbeeToDomainParser
+
+    [<Literal>]
+    let Parallel = 6
+
+    let parseState(payload: string) : Result<DeviceState,string> =
+        result {
+            match! GeneralUtils.toJson payload with
+            | JsonObject state -> return! deviceState DateTimeOffset.UtcNow state
+            | _ -> return! Error $"payload is invalid {payload}"
+        }
+
+    let parseDevice(payload: string) : Result<Device list, string> =
+        result {
+            match! GeneralUtils.toJson payload with
+            | JsonArray device -> return! devices device
+            | _ -> return! Error "bridge/devices: expected array"
+        }
+
+    let parseTopic(topic: string) : string = 
+    // todo get friendly name with split
+        ""
+
+    let sink<'T>(m: 'T) : Task = Task.CompletedTask
+
+    let buildPipeState(source: Source<Message,NotUsed>) (f: FriendlyName -> IeeeAddress) (system: Actor) : unit =
+        source
+            .SelectAsync(
+                Parallel, 
+                fun x -> 
+                    let p = parseState x.Payload
+                    let idSearch = parseTopic >> FriendlyName.tryParse >> Result.map f
+                    let id = idSearch x.Topic
+                    // todo make DeviceEnvelope 
+                    )
+            .RunWith(Sink.ForEachAsync(Parallel,sink), system)
+
+    let buildPipeDevice(source: Source<Message,NotUsed>)(system: Actor) =
+        source
+            .Select(_.Payload >> parseDevice)
         
 module Dispatcher =
+// todo let mutable with all DeviceArcs and add function to find all also add function to get all
+    [<Literal>]
+    let BridgeDevice = "zigbee2mqtt/bridge/devices"
+
     type DispatcherKey = class end
     type DispatcherMsg =
+        | ConnectBridge of Result<Source<Message,NotUsed>, exn>
+        | ConnectWildCard 
         | MqttDied
 
     type State = {
         MqttConn: IActorRef
+        Devices: Set<string * string>
     }
 
     let private log = Log.ForContext("Dispatcher", "DispatcherActor")
@@ -107,25 +163,40 @@ module Dispatcher =
         retries = 10,
         timeout = TimeSpan.FromMinutes 1.)
 
-    let createDispatcher (config: IConfiguration) (system: Actor<DispatcherMsg>) =
+    let create (config: IConfiguration) (shard: IActorRef) (system: Actor<DispatcherMsg>) =
         let address = MqttConnector.loadMqttAddress config
         let createMqttConnection: IActorRef =
             let mqtt = spawnOpt system "mqtt" (MqttConnActor.create address) [SpawnOption.SupervisorStrategy mqttStrategy]
             system.WatchWith(mqtt, MqttDied) |> ignore
             mqtt
 
+        let mqtt = createMqttConnection
+
+        let bridgeDevices () = 
+            async {
+                let! source = 
+                    mqtt.Ask<Source<Message,NotUsed>>(MqttConnActor.MqttConnActorMsg.Subscribe BridgeDevice, TimeSpan.FromSeconds 3.)
+                    |> Async.Catch
+                return ConnectBridge(GeneralUtils.ofChoice source)
+            } 
+            |!> system.Self
+
+        
         let rec loop(state: State) = actor {
             match! system.Receive() with
+            | ConnectBridge(Ok source) -> 
+                mqtt !> // todo create source and make let mutable with fun pass to get deviceId from friendlyname
             | MqttDied -> 
                 log.Warning "Mqtt broke down .. restart"
                 system.Unwatch state.MqttConn |> ignore
-                return! loop ({
-                    MqttConn = createMqttConnection
-                })
+                return! loop ({state with MqttConn = createMqttConnection})
         }
 
+        bridgeDevices()
+
         loop({
-            MqttConn = createMqttConnection
+            MqttConn = mqtt
+            Devices = Set.empty
         })
 
         

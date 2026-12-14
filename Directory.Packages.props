@@ -8,7 +8,11 @@
   <!-- F# Core: zentral gepinnt, damit alle Projekte dieselbe Version nutzen.
        Bleibt auf 10.1.x, weil Fable.Remoting FSharp.Core < 10.2 verlangt. -->
   <ItemGroup>
+    <PackageVersion Include="Akka.Cluster" Version="1.5.76" />
+    <PackageVersion Include="Akka.Cluster.Hosting" Version="1.5.76" />
+    <PackageVersion Include="Akka.Cluster.Sharding" Version="1.5.76" />
     <PackageVersion Include="Akka.FSharp" Version="1.5.76" />
+    <PackageVersion Include="Akka.Remote.Hosting" Version="1.5.76" />
     <PackageVersion Include="Akka.Streams" Version="1.5.76" />
     <PackageVersion Include="FSharp.Core" Version="11.0.102" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
