@@ -8,7 +8,9 @@
     <Compile Include="Mqtt\Parser\ZigbeeToDomainParser.fs" />
     <Compile Include="Mqtt\MqttConnector.fs" />
     <Compile Include="Stub\StubConnector.fs" />
-    <Compile Include="ActorSystem\DeviceActor.fs" />
+    <Compile Include="ActorSystem\ShardRegion\DeviceActor.fs" />
+    <Compile Include="ActorSystem\Infrastructur\PipeBuilder.fs" />
+    <Compile Include="ActorSystem\Infrastructur\MqttConnActor.fs" />
     <Compile Include="ActorSystem\Cluster.fs" />
     <Compile Include="ActorSystem\Dispatcher.fs" />
     <Compile Include="Persistence.fs" />
@@ -44,7 +46,5 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.fsproj" />
   </ItemGroup>
-
-  <ItemGroup />
 
 </Project>

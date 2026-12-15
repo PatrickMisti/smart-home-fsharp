@@ -6,6 +6,7 @@ open Api.Builder.Utils
 open Akka.FSharp
 open Akka.Actor
 open Api.ActorSystem
+open Api.ActorSystem.ShardRegion
 open Akka.Cluster.Sharding
 
 module ClusterOptions = 
@@ -44,7 +45,7 @@ module ClusterSharding =
 
     let private unwrap(message: obj) : obj =
         match message with
-        | :? DeviceActor.DeviceEnvelope as e -> e.Message :> obj
+        | :? DeviceActor.DeviceEnvelope as e -> e.Msg :> obj
         | other -> other
 
     let buildExtractor: IMessageExtractor =
