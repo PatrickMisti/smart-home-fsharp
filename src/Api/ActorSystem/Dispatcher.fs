@@ -16,6 +16,7 @@ open Api.Builder.Utils
 open Api.Mqtt.Parser
 open System.Text.Json
 open Api.Builder
+open Akka.Streams.Implementation.Fusing
 
 
 module MqttConnActor =
@@ -93,9 +94,12 @@ module MqttConnActor =
         connecting ()
 
 module PipeBuilder =
+    open Api.ActorSystem.DeviceActor
     open Shared.Zigbee.Domain
     open Api.Builder.Utils.GeneralUtils
     open Api.Mqtt.Parser.ZigbeeToDomainParser
+
+    let log = Log.ForContext("PipeBuilder", "PipeBuilder")
 
     [<Literal>]
     let Parallel = 6
@@ -120,19 +124,31 @@ module PipeBuilder =
 
     let sink<'T>(m: 'T) : Task = Task.CompletedTask
 
-    let buildPipeState(source: Source<Message,NotUsed>) (f: FriendlyName -> IeeeAddress) (system: Actor) : unit =
-        source
-            .SelectAsync(
-                Parallel, 
-                fun x -> 
-                    let p = parseState x.Payload
-                    let idSearch = parseTopic >> FriendlyName.tryParse >> Result.map f
-                    let id = idSearch x.Topic
-                    // todo make DeviceEnvelope 
-                    )
-            .RunWith(Sink.ForEachAsync(Parallel,sink), system)
+    let private stateToEnvelope (toAddress: FriendlyName -> IeeeAddress)(message: Message): DeviceEnvelope option =
+        let envelope =
+            result {
+                let! name = message.Topic |> parseTopic |> FriendlyName.tryParse
+                let! state = parseState message.Payload
+                return {
+                    DeviceId = (toAddress name).ToString()
+                    Msg = DeviceState state
+                }
+            }
+        match envelope with
+        | Ok envelope -> Some envelope
+        | Error _ -> None
 
-    let buildPipeDevice(source: Source<Message,NotUsed>)(system: Actor) =
+    let buildPipeState(source: Source<Message,NotUsed>) (f: FriendlyName -> IeeeAddress) (system: IMaterializer) =
+        source
+            .Select(stateToEnvelope f)
+            .Where(_.IsSome)
+            .Select(Option.get)
+            .RunWith(
+                Sink.ForEach(
+                    fun x ->
+                       printfn "Sending message to shard: %A" x), system)
+
+    let buildPipeDevice(source: Source<Message,NotUsed>)(system: IMaterializer) =
         source
             .Select(_.Payload >> parseDevice)
         

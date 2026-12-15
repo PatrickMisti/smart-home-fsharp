@@ -1,16 +1,18 @@
 ﻿namespace Api.ActorSystem
 
 open Akka.FSharp
+open Shared.Zigbee
 
 module Device =
     ()
 
 module DeviceActor =
-    type DeviceMsg = class end
+    type DeviceMsg =
+    | DeviceState of Domain.DeviceState
 
     type DeviceEnvelope = {
         DeviceId: string
-        Message: DeviceMsg
+        Msg: DeviceMsg
     }
 
     let create(deviceId: string) (system: Actor<DeviceMsg>) =
