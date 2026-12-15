@@ -6,14 +6,22 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Stubs\ZigbeeJson.fs" />
-    <Compile Include="Tests.fs" />
-    <Compile Include="MqttConnectorTests.fs" />
+    <Compile Include="Mock\ZigbeeJson.fs" />
+    <Compile Include="Mqtt\Parser\ZigbeeToDomainParserTests.fs" />
+    <Compile Include="Mqtt\MqttConnectorTests.fs" />
+    <Compile Include="Stub\StubConnectorTests.fs" />
+    <Compile Include="ActorSystem\TestData.fs" />
+    <Compile Include="ActorSystem\DeviceActorTests.fs" />
+    <Compile Include="ActorSystem\ClusterTests.fs" />
+    <Compile Include="ActorSystem\MqttConnActorTests.fs" />
+    <Compile Include="ActorSystem\PipeBuilderTests.fs" />
+    <Compile Include="ActorSystem\DispatcherTests.fs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Akka.FSharp" />
     <PackageReference Include="Akka.Streams" />
+    <PackageReference Include="Akka.TestKit.Xunit" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Serilog" />

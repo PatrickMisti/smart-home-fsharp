@@ -1,4 +1,4 @@
-﻿module Shared.Tests.Stubs.ZigbeeJson
+﻿module Api.Tests.Mock.ZigbeeJson
 
 let zigbeeDevicesJson = """
 [

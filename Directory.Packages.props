@@ -59,6 +59,7 @@
   </ItemGroup>
   <!-- Tests -->
   <ItemGroup>
+    <PackageVersion Include="Akka.TestKit.Xunit" Version="1.5.76" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
