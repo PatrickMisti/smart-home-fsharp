@@ -15,24 +15,14 @@ open Akka.Actor
 
 module ZigbeeServiceUtils =
     let log = Log.ForContext("SourceContext", "ZigbeeService")
-
-    [<CLIMutable>]
-    type MqttAddress = {
-        Host: string 
-        Port: int
-        UseStab: bool
-    }
-
-    let loadMqttAddress(mng: IConfiguration): MqttAddress =
-        match mng.GetSection("MqttConnection").Get<MqttAddress>() with
-        | NonNull address -> address
-        | _ -> failwith "Connection is not possible bc off config in appsettings"
-
+    
     let connect(address: MqttAddress): Async<MqttConnection> =
-        if address.UseStab then
-            MqttConnector.connect address.Host address.Port
+        log.Information( "address usestab is {Topic}", address.UseStab)
+        let cts = new CancellationTokenRegistration()
+        if not address.UseStab then
+            MqttConnector.connect address.Host address.Port cts.Token
         else
-            StubService.connect
+            StubConnector.connect
 
 module ZigbeeService =
     open ZigbeeServiceUtils
@@ -44,10 +34,10 @@ module ZigbeeService =
             task {
                 log.Information("ZigbeeService started")
                 let! connection = 
-                    loadMqttAddress(configuration) 
+                    MqttConnector.loadMqttAddress(configuration) 
                     |> connect
 
-                let! messages = connection.Subscribe StubService.ShellyTopic
+                let! messages = connection.Subscribe StubConnector.ShellyTopic
 
                 use _ = messages
                             .Where(fun x -> x.Topic.Contains "zigbee2mqtt/#")

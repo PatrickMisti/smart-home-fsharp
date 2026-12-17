@@ -5,9 +5,11 @@ module Api.Tests.MqttConnectorTests
 
 open System
 open System.Text.Json
-open System.Threading.Tasks
+open Akka
+open Akka.Actor
+open Akka.Streams
+open Akka.Streams.Dsl
 open Xunit
-open Api
 open Api.Mqtt
 
 let private host = Environment.GetEnvironmentVariable "MQTT_HOST" |> Option.ofObj |> Option.defaultValue "rasp5"
@@ -20,22 +22,20 @@ let private receiveTimeout = TimeSpan.FromSeconds 5.0
 /// A unique topic outside zigbee2mqtt/ so the checks never switch real devices.
 let private testTopic name = $"zigbee2mqtt/bridge/{name}"
 
-let private firstMessage (messages: IObservable<Message>) =
-    let received = TaskCompletionSource<Message>()
-    let subscription = messages.Subscribe(received.TrySetResult >> ignore)
-
-    task {
-        use _ = subscription
-        return! received.Task.WaitAsync(receiveTimeout, TestContext.Current.CancellationToken)
-    }
+/// Materializes the source right away, so the subscriber is listening before anything is published.
+let private firstMessage (system: ActorSystem) (messages: Source<Message, NotUsed>) =
+    messages
+        .RunWith(Sink.First<Message>(), system.Materializer())
+        .WaitAsync(receiveTimeout, TestContext.Current.CancellationToken)
 
 [<Fact(Explicit = true)>]
 let ``Published message reaches subscriber of the same topic`` () =
     task {
+        use system = ActorSystem.Create "mqtt-connector-tests"
         let! connection = MqttConnector.connect host port
         let topic = testTopic "roundtrip"
         let! messages = connection.Subscribe topic
-        let message = firstMessage messages
+        let message = firstMessage system messages
 
         do! connection.Publish topic "hello"
 
@@ -47,9 +47,10 @@ let ``Published message reaches subscriber of the same topic`` () =
 [<Fact(Explicit = true)>]
 let ``Zigbee2Mqtt bridge device report`` () =
     task {
+        use system = ActorSystem.Create "mqtt-connector-tests"
         let! connection = MqttConnector.connect host port
         let! messages = connection.Subscribe "zigbee2mqtt/bridge/devices"
-        let! state = firstMessage messages
+        let! state = firstMessage system messages
 
         let result = JsonDocument.Parse(state.Payload)
 
@@ -60,10 +61,11 @@ let ``Zigbee2Mqtt bridge device report`` () =
 [<Fact(Explicit = true)>]
 let ``Zigbee2MQTT bridge reports online`` () =
     task {
+        use system = ActorSystem.Create "mqtt-connector-tests"
         let! connection = MqttConnector.connect host port
         let! messages = connection.Subscribe "zigbee2mqtt/bridge/state"
 
-        let! state = firstMessage messages
+        let! state = firstMessage system messages
 
         Assert.Contains("online", state.Payload)
         connection.Dispose()

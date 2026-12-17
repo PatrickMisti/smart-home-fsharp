@@ -7,6 +7,9 @@ open System.Threading.Tasks
 open Akka.Streams.Dsl
 open Akka.Streams
 open Akka
+open Microsoft.Extensions.Configuration
+open Api.Builder.Utils
+open System.Threading
 
 type Message = {Topic: string; Payload: string}
 
@@ -16,17 +19,25 @@ type MqttConnection = {
     Dispose: unit -> unit
 }
 
+[<CLIMutable>]
+type MqttAddress = {
+    Host: string 
+    Port: int
+    UseStab: bool
+}
+
+
 module MqttConnector = 
     let private BufferSize = 256
     let private OverflowSty = OverflowStrategy.Backpressure
     
     let private log = Log.ForContext("SourceContext", "MqttConnection")
 
-    let toMessage(event: MqttApplicationMessageReceivedEventArgs): Message =
+    let private toMessage(event: MqttApplicationMessageReceivedEventArgs): Message =
         {Topic = event.ApplicationMessage.Topic; 
          Payload = event.ApplicationMessage.ConvertPayloadToString()}
 
-    let combineQueueToMqtt(client: IMqttClient)(m: ISourceQueueWithComplete<Message>): NotUsed =
+    let private combineQueueToMqtt(client: IMqttClient)(m: ISourceQueueWithComplete<Message>): NotUsed =
         let handler = 
             Func<MqttApplicationMessageReceivedEventArgs, Task>(
                 fun x -> m.OfferAsync(toMessage x) :> Task)
@@ -43,21 +54,22 @@ module MqttConnector =
         NotUsed.Instance
 
     
-    let connect (host: string) (port: int) : Async<MqttConnection> = async {
+    let connect (host: string) (port: int) (cts: CancellationToken) : Async<MqttConnection> = async {
         let client = MqttClientFactory().CreateMqttClient()
-        let incoming = Event<Message>()
         let source = 
             Source
-                .Queue<Message>(BufferSize, OverflowSty)
-                .MapMaterializedValue(fun x -> x |> combineQueueToMqtt client)
+                .Queue(BufferSize, OverflowSty)
+                .MapMaterializedValue(combineQueueToMqtt client)
 
 
         log.Information "Connecting to mqtt borker ..."
         let options = MqttClientOptionsBuilder().WithTcpServer(host, port).Build()
 
-        do! client.ConnectAsync(options)
-            |> Async.AwaitTask
-            |> Async.Ignore
+        let! res = client.ConnectAsync(options, cts)
+                |> Async.AwaitTask
+                //|> Async.Ignore
+
+        // todo connection broke
 
         log.Information "Connected to mqtt broker"
 
@@ -71,3 +83,10 @@ module MqttConnector =
             Dispose = fun () -> client.Dispose()
         }
     }
+
+    let connectWithAddress(mqttAddress: MqttAddress) (cts: CancellationToken) : Async<MqttConnection> =
+        connect mqttAddress.Host mqttAddress.Port cts
+    
+    let loadMqttAddress(mng: IConfiguration): MqttAddress = 
+        mng |> ConfigUtils.loadFromAppsettings<MqttAddress> "MqttConnection"
+

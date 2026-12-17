@@ -1,13 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <Compile Include="Builder\Utils.fs" />
     <Compile Include="Builder\ResultBuilder.fs" />
     <Compile Include="Mqtt\Parser\Patterns.fs" />
     <Compile Include="Mqtt\Parser\Decode.fs" />
     <Compile Include="Mqtt\Parser\ZigbeeToDomainParser.fs" />
     <Compile Include="Mqtt\MqttConnector.fs" />
-    <Folder Include="Stub\" />
-    <Compile Include="Stub\StubData.fs" />
+    <Compile Include="Stub\StubConnector.fs" />
+    <Compile Include="ActorSystem\ShardRegion\DeviceActor.fs" />
+    <Compile Include="ActorSystem\Infrastructur\PipeBuilder.fs" />
+    <Compile Include="ActorSystem\Infrastructur\MqttConnActor.fs" />
+    <Compile Include="ActorSystem\Cluster.fs" />
+    <Compile Include="ActorSystem\Dispatcher.fs" />
     <Compile Include="Persistence.fs" />
     <Compile Include="SmartHomeApi.fs" />
     <Compile Include="ZigbeeService.fs" />
@@ -16,11 +21,16 @@
 
   <ItemGroup>
     <PackageReference Include="Akka" />
+    <PackageReference Include="Akka.Cluster" />
+    <PackageReference Include="Akka.Cluster.Hosting" />
+    <PackageReference Include="Akka.Cluster.Sharding" />
+    <PackageReference Include="Akka.FSharp" />
     <PackageReference Include="Akka.Hosting" />
     <PackageReference Include="Akka.Persistence" />
     <PackageReference Include="Akka.Persistence.Sql" />
     <PackageReference Include="Akka.Persistence.Sql.Hosting" />
     <PackageReference Include="Akka.Logger.Serilog" />
+    <PackageReference Include="Akka.Remote.Hosting" />
     <PackageReference Include="Akka.Streams" />
     <PackageReference Include="MQTTnet" />
     <PackageReference Include="Giraffe" />
@@ -36,7 +46,5 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.fsproj" />
   </ItemGroup>
-
-  <ItemGroup />
 
 </Project>

@@ -110,8 +110,7 @@ module Device =
 
 /// Letzter bekannter Zustand eines Geräts (aus dem Basis-Topic)
 type DeviceState =
-    { Address: IeeeAddress
-      Values: Map<string, Scalar>
+    { Values: Map<string, Scalar>
       ReceivedAt: DateTimeOffset }
 
 type BridgeConnection =

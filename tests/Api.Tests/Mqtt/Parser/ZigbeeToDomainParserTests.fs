@@ -1,12 +1,11 @@
-﻿module Api.Tests.Tests
+module Api.Tests.Mqtt.Parser.ZigbeeToDomainParserTests
 
 open System
 open System.Text.Json
 open Xunit
-open Shared.Tests.Stubs
+open Api.Tests.Mock
 open Shared.Zigbee.Domain
 open Api.Mqtt.Parser
-open Api.Stub
 
 let private parse (json: string) = JsonDocument.Parse(json).RootElement
 
@@ -96,9 +95,8 @@ let ``Device state keeps scalar values and skips nested objects`` () =
     let json = """{ "temperature": 21.5, "state_1": "OFF", "child_lock": false, "update": { "state": "idle" } }"""
     let receivedAt = DateTimeOffset(2026, 12, 11, 20, 0, 0, TimeSpan.Zero)
 
-    let state = json |> parse |> ZigbeeToDomainParser.deviceState address receivedAt |> okOrFail
+    let state = json |> parse |> ZigbeeToDomainParser.deviceState receivedAt |> okOrFail
 
-    Assert.Equal(address, state.Address)
     Assert.Equal(receivedAt, state.ReceivedAt)
     Assert.Equal<Map<string, Scalar>>(
         Map [ "temperature", NumberValue 21.5; "state_1", TextValue "OFF"; "child_lock", BoolValue false ],
@@ -130,27 +128,3 @@ let ``Bridge events the domain does not model are ignored`` () =
     let json = """{ "type": "device_interview", "data": { "ieee_address": "0xb0e8e8fffe096f19", "status": "started" } }"""
 
     Assert.Equal(None, json |> parse |> ZigbeeToDomainParser.bridgeEvent |> okOrFail)
-
-[<Fact>]
-let ``Stub device list contains only the Shelly power strip`` () =
-    let devices = StubData.zigbeeDevicesJson |> parse |> ZigbeeToDomainParser.devices |> okOrFail
-
-    Assert.Equal<string list>([ "plug/shelly" ], devices |> List.map (fun device -> FriendlyName.value device.FriendlyName))
-
-[<Fact>]
-let ``Random power change draws no power on switched off channels`` () =
-    let state =
-        StubData.randomPowerChange (Random 42)
-        |> parse
-        |> ZigbeeToDomainParser.deviceState address DateTimeOffset.UnixEpoch
-        |> okOrFail
-
-    for channel in 1..4 do
-        match state.Values[$"state_{channel}"], state.Values[$"power_{channel}"] with
-        | TextValue "OFF", power -> Assert.Equal(NumberValue 0.0, power)
-        | TextValue "ON", NumberValue watts -> Assert.InRange(watts, 0.0, 2300.0)
-        | other -> failwith $"unexpected channel values: %A{other}"
-
-[<Fact>]
-let ``Random power change is repeatable with the same seed`` () =
-    Assert.Equal(StubData.randomPowerChange (Random 7), StubData.randomPowerChange (Random 7))
