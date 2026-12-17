@@ -18,8 +18,9 @@ module ZigbeeServiceUtils =
     
     let connect(address: MqttAddress): Async<MqttConnection> =
         log.Information( "address usestab is {Topic}", address.UseStab)
+        let cts = new CancellationTokenRegistration()
         if not address.UseStab then
-            MqttConnector.connect address.Host address.Port
+            MqttConnector.connect address.Host address.Port cts.Token
         else
             StubConnector.connect
 

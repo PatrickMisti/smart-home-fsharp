@@ -7,6 +7,8 @@ open Api.Mqtt
 open Api.Stub
 open Akka.FSharp
 open System
+open System.Threading
+open Akka.Streams.Actors
 
 module MqttConnActor =
     let private log = Log.ForContext("SourceContext", "MqttConnActor")
@@ -18,14 +20,15 @@ module MqttConnActor =
         | Publish of topic: string * payload: string
         | Subscribe of string
 
-    let private connect (mqttAddress: MqttAddress): Async<MqttConnection> =
+    let private connect (mqttAddress: MqttAddress) (cts: CancellationToken): Async<MqttConnection> =
         if mqttAddress.UseStab then StubConnector.connect
-        else MqttConnector.connectWithAddress mqttAddress
+        else MqttConnector.connectWithAddress mqttAddress cts
 
-    let create (address: MqttAddress) (system: Actor<MqttConnActorMsg>) =
+    let create (address: MqttAddress) (notify: MqttConnActorMsg -> unit) (system: Actor<MqttConnActorMsg>) =
+        let cts = new CancellationTokenSource()
         let startConnect() =
             async {
-                match! connect address |> Async.Catch with
+                match! connect address cts.Token |> Async.Catch with
                 | Choice1Of2 conn -> return Connected conn
                 | Choice2Of2 ex -> return ConnectFailed ex
             }
@@ -43,9 +46,11 @@ module MqttConnActor =
 
         let rec connecting () = actor {
             match! system.Receive() with
-            | Connected conn -> 
+            | Connected(conn) as i -> 
                 system.Defer(fun () -> conn.Dispose())
                 system.UnstashAll()
+                notify i
+                system.Context.Parent <! conn
                 return! connected conn
             | ConnectFailed ex ->
                 log.Warning(ex, "Connection failed, retrying in 5 seconds")

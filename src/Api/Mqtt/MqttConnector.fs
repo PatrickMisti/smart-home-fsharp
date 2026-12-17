@@ -9,6 +9,7 @@ open Akka.Streams
 open Akka
 open Microsoft.Extensions.Configuration
 open Api.Builder.Utils
+open System.Threading
 
 type Message = {Topic: string; Payload: string}
 
@@ -53,21 +54,22 @@ module MqttConnector =
         NotUsed.Instance
 
     
-    let connect (host: string) (port: int) : Async<MqttConnection> = async {
+    let connect (host: string) (port: int) (cts: CancellationToken) : Async<MqttConnection> = async {
         let client = MqttClientFactory().CreateMqttClient()
-        let incoming = Event<Message>()
         let source = 
             Source
-                .Queue<Message>(BufferSize, OverflowSty)
-                .MapMaterializedValue(fun x -> x |> combineQueueToMqtt client)
+                .Queue(BufferSize, OverflowSty)
+                .MapMaterializedValue(combineQueueToMqtt client)
 
 
         log.Information "Connecting to mqtt borker ..."
         let options = MqttClientOptionsBuilder().WithTcpServer(host, port).Build()
 
-        do! client.ConnectAsync(options)
-            |> Async.AwaitTask
-            |> Async.Ignore
+        let! res = client.ConnectAsync(options, cts)
+                |> Async.AwaitTask
+                //|> Async.Ignore
+
+        // todo connection broke
 
         log.Information "Connected to mqtt broker"
 
@@ -82,8 +84,8 @@ module MqttConnector =
         }
     }
 
-    let connectWithAddress(mqttAddress: MqttAddress) : Async<MqttConnection> =
-        connect mqttAddress.Host mqttAddress.Port
+    let connectWithAddress(mqttAddress: MqttAddress) (cts: CancellationToken) : Async<MqttConnection> =
+        connect mqttAddress.Host mqttAddress.Port cts
     
     let loadMqttAddress(mng: IConfiguration): MqttAddress = 
         mng |> ConfigUtils.loadFromAppsettings<MqttAddress> "MqttConnection"

@@ -13,18 +13,26 @@ module DeviceActor =
     | DeviceState of Domain.DeviceState
     | Device of Domain.Device
     | DeviceRegistered
+    | Ack
+    | None
 
     type DeviceEnvelope = {
         DeviceId: string
         Msg: DeviceMsg
     }
 
+    let defaultDeviceEnvelope = {DeviceId= ""; Msg = None}
+
     let create(deviceId: string) (system: Actor<DeviceMsg>) =
         let rec loop () = actor {
             match! system.Receive() with
             | Device s ->
-                log.Information("Add device with ieee: {i}", s.Address)
+                log.Information("Add device with ieee: {i} and deviceId is {d}", s.Address, deviceId)
                 system.Sender() <! DeviceRegistered
+                return! loop()
+            | DeviceState s ->
+                log.Information("Got state")
+                system.Sender() <! Ack
                 return! loop()
             | _ ->
                 return! loop()

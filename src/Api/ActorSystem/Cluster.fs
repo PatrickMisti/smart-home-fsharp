@@ -10,6 +10,8 @@ open Api.ActorSystem.ShardRegion
 open Akka.Cluster.Sharding
 
 module ClusterOptions = 
+    let private log = Log.ForContext("ShardingContext", "ClusterSharding")
+
     [<Literal>]
     let private ConfigName = "ClusterConfig"
 
@@ -29,9 +31,9 @@ module ClusterOptions =
         config |> ConfigUtils.loadFromAppsettings<ClusterSettings> ConfigName
 
 module ClusterSharding =
+    open ClusterOptions
+
     type ShardingKey = class end
-    
-    let private log = Log.ForContext("ShardingContext", "ClusterSharding")
 
     let private propsOf(behavior: Actor<'Msg> -> Cont<'Msg, 'R>) : Props =
         Props.Create(typeof<FunActor<'Msg, 'R>>, behavior)

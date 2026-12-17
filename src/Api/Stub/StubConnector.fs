@@ -1261,17 +1261,20 @@ module StubConnector =
     let DeviceTopic = "zigbee2mqtt/bridge/devices"
 
     [<Literal>]
-    let ShellyTopic = "zigbee2mqtt/#"
+    let ShellyTopic = "zigbee2mqtt/plug/shelly"
+
+    [<Literal>]
+    let WildCardTopic = "zigbee2mqtt/#"
 
     let subscribe (random:Random) (topic: string): Source<Message,NotUsed> =
         log.Information "Connecting to mqtt mock ..."
         match topic with
         | DeviceTopic -> 
             Source.Single({Topic = DeviceTopic;Payload = StubData.zigbeeDevicesJson})
-        | ShellyTopic -> 
+        | WildCardTopic -> 
             Source
-                .Tick(TimeSpan.Zero, TimeSpan.FromSeconds 2.0, NotUsed.Instance)
-                .Select(fun _ -> {Topic = ShellyTopic; Payload = randomPowerChange random})
+                .Tick(TimeSpan.Zero, TimeSpan.FromSeconds 1.0, NotUsed.Instance)
+                .Select(fun _ -> log.Information("New tick");{Topic = ShellyTopic; Payload = randomPowerChange random})
                 .MapMaterializedValue(fun _ -> NotUsed.Instance)
         | _ -> Source.Empty()
 

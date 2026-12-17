@@ -14,6 +14,7 @@
     <Compile Include="ActorSystem\DeviceActorTests.fs" />
     <Compile Include="ActorSystem\ClusterTests.fs" />
     <Compile Include="ActorSystem\MqttConnActorTests.fs" />
+    <Compile Include="ActorSystem\MqttTopicTests.fs" />
     <Compile Include="ActorSystem\PipeBuilderTests.fs" />
     <Compile Include="ActorSystem\DispatcherTests.fs" />
   </ItemGroup>
