@@ -69,12 +69,8 @@ module private PipeBuilderUtils =
             }
 
         match envelope with
-        | Ok env ->
-            log.Information("stateToEnvelope {i}", env)
-            env
-        | Error _ ->
-            log.Warning "envelope is null"
-            DeviceActor.defaultDeviceEnvelope
+        | Ok env -> env
+        | Error _ -> DeviceActor.defaultDeviceEnvelope
 
     let parseToDeviceEnvelope (devices: Device list) : DeviceEnvelope list =
         devices
@@ -83,10 +79,7 @@ module private PipeBuilderUtils =
 
     let wireToParent (registerDevices: DeviceArc list -> unit) (devices: Device list): unit =
         devices
-        |> List.map(fun device ->
-            let i = {Id = device.Address; Friendly = device.FriendlyName}
-            log.Information("DeviceArc is {i}", i)
-            i)
+        |> List.map(fun device -> {Id = device.Address; Friendly = device.FriendlyName})
         |> registerDevices
 
     let unboxResultDeviceList(parsed: Result<Device list, string>): Device list seq =
@@ -103,7 +96,7 @@ module PipeBuilder =
         fun envelope ->
                     task {
                         try
-                            let! _ = shard.Ask<DeviceMsg>(envelope, TimeSpan.FromSeconds 10.)
+                            let! _ = shard.Ask<DeviceMsg>(envelope, TimeSpan.FromSeconds 3.)
                             ()
                         with ex ->
                             log.Warning(ex, "Device {Id} did not answer", envelope.DeviceId)

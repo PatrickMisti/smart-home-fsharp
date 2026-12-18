@@ -114,9 +114,7 @@ module Dispatcher =
                 stateDevice state.MqttConn |!> system.Self
                 return! connected (state.Add devices)
             | ConnectWildCard(Ok source) ->
-                log.Information("Wildcard is connected {s}", state)
                 let findIee(friendly): Domain.IeeeAddress option =
-                    log.Information("findIee with friendlyname {f}", friendly.ToString())
                     state.Devices
                     |> Seq.tryFind (fun x -> x.Friendly = friendly)
                     |> Option.map _.Id

@@ -1274,7 +1274,7 @@ module StubConnector =
         | WildCardTopic -> 
             Source
                 .Tick(TimeSpan.Zero, TimeSpan.FromSeconds 1.0, NotUsed.Instance)
-                .Select(fun _ -> log.Information("New tick");{Topic = ShellyTopic; Payload = randomPowerChange random})
+                .Select(fun _ -> {Topic = ShellyTopic; Payload = randomPowerChange random})
                 .MapMaterializedValue(fun _ -> NotUsed.Instance)
         | _ -> Source.Empty()
 
