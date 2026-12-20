@@ -1,16 +1,16 @@
 namespace Shared
 
-/// Ein Gerät im Smart Home.
+/// A device in the smart home.
 type Device =
     { Id: string
       Name: string
       IsOnline: bool }
 
-/// Routen-Schema für Fable.Remoting, von Server und Client gemeinsam genutzt.
+/// Route scheme for Fable.Remoting, shared by server and client.
 module Route =
-    /// Erzeugt z.B. /api/ISmartHomeApi/getDevices
+    /// Builds routes such as /api/ISmartHomeApi/getDevices
     let builder (typeName: string) (methodName: string) = $"/api/%s{typeName}/%s{methodName}"
 
-/// Der Remoting-Contract zwischen Api und UI.
+/// The remoting contract between Api and UI.
 type ISmartHomeApi =
     { getDevices: unit -> Async<Device list> }

@@ -1,16 +1,16 @@
 <Project>
 
-  <!-- Gemeinsame Einstellungen für alle Projekte der Solution -->
+  <!-- Shared settings for all projects in the solution -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <WarningsAsErrors>$(WarningsAsErrors);FS0025</WarningsAsErrors> <!-- unvollständiges Pattern Matching -->
-    <WarnOn>$(WarnOn);3390</WarnOn> <!-- XML-Doc-Kommentare prüfen -->
+    <WarningsAsErrors>$(WarningsAsErrors);FS0025</WarningsAsErrors> <!-- incomplete pattern matches -->
+    <WarnOn>$(WarnOn);3390</WarnOn> <!-- check XML doc comments -->
     <Deterministic>true</Deterministic>
     <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
-    <!-- FSharp.Core wird zentral über Directory.Packages.props versioniert -->
+    <!-- FSharp.Core is versioned centrally in Directory.Packages.props -->
     <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
   </PropertyGroup>
 
@@ -18,13 +18,13 @@
     <PackageReference Include="FSharp.Core" />
   </ItemGroup>
 
-  <!-- Metadaten -->
+  <!-- Metadata -->
   <PropertyGroup>
     <Authors>PatrickMisti</Authors>
     <Product>SmartHome</Product>
   </PropertyGroup>
 
-  <!-- Testprojekte erkennen (Ordner tests/ oder Name endet auf .Tests) -->
+  <!-- Detect test projects (folder tests/ or name ending in .Tests) -->
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>

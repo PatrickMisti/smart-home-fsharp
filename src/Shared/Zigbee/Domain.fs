@@ -2,9 +2,9 @@
 
 open System
 
-// ---------- Identität ----------
+// ---------- Identity ----------
 
-/// Stabiler Schlüssel eines Geräts (EUI-64), z. B. 0x00124b0031df1e9f
+/// Stable key of a device (EUI-64), for example 0x00124b0031df1e9f
 [<Struct>]
 type IeeeAddress = private IeeeAddress of string
 
@@ -18,7 +18,7 @@ module IeeeAddress =
 
     let value (IeeeAddress s) = s
 
-/// Name, der im MQTT-Topic verwendet wird. Änderbar, daher nie als Schlüssel nutzen.
+/// Name used in the MQTT topic. It can be renamed, so never use it as a key.
 [<Struct>]
 type FriendlyName = private FriendlyName of string
 
@@ -30,14 +30,14 @@ module FriendlyName =
 
     let value (FriendlyName s) = s
 
-// ---------- Werte & Fähigkeiten ----------
+// ---------- Values & capabilities ----------
 
 type Scalar =
     | TextValue of string
     | NumberValue of float
     | BoolValue of bool
 
-/// Zugriffsrechte laut Zigbee2MQTT: 1 = published, 2 = settable, 4 = gettable
+/// Access flags as defined by Zigbee2MQTT: 1 = published, 2 = settable, 4 = gettable
 type Access = { Published: bool; Settable: bool; Gettable: bool }
 
 module Access =
@@ -71,7 +71,7 @@ type ExposeKind =
 
 and Expose = { Meta: ExposeMeta; Kind: ExposeKind }
 
-// ---------- Geräte ----------
+// ---------- Devices ----------
 
 type DeviceRole =
     | Coordinator
@@ -88,7 +88,7 @@ type Device =
     { Address: IeeeAddress
       FriendlyName: FriendlyName
       Role: DeviceRole
-      Vendor: string option     // Coordinator hat keine Definition
+      Vendor: string option     // The coordinator has no definition
       Model: string option
       Description: string option
       Supported: bool
@@ -97,7 +97,7 @@ type Device =
       Exposes: Expose list }
 
 module Device =
-    /// Alle Fähigkeiten, die man über MQTT setzen kann (rekursiv in Switch/Composite)
+    /// All exposes that can be set over MQTT, including those nested in Switch and Composite
     let rec settableExposes (exposes: Expose list) : Expose list =
         exposes
         |> List.collect (fun e ->
@@ -106,9 +106,9 @@ module Device =
             | Switch fs | Composite fs -> own @ settableExposes fs
             | _ -> own)
 
-// ---------- Laufzeit ----------
+// ---------- Runtime ----------
 
-/// Letzter bekannter Zustand eines Geräts (aus dem Basis-Topic)
+/// Last known state of a device, taken from its base topic
 type DeviceState =
     { Values: Map<string, Scalar>
       ReceivedAt: DateTimeOffset }
@@ -117,7 +117,7 @@ type BridgeConnection =
     | Online
     | Offline
 
-/// Ereignisse aus zigbee2mqtt/bridge/event
+/// Events from zigbee2mqtt/bridge/event
 type BridgeEvent =
     | DeviceJoined of IeeeAddress * FriendlyName
     | DeviceLeft of IeeeAddress

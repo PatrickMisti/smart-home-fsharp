@@ -2,8 +2,8 @@ module Api.SmartHomeApi
 
 open Shared
 
-/// Server-Implementierung des Remoting-Contracts aus Shared.
-/// Vorerst statische Daten – später kommen die Geräte aus den Akka-Aktoren.
+/// Server implementation of the remoting contract from Shared.
+/// Returns static data until the devices come from the Akka actors.
 let create () : ISmartHomeApi =
     { getDevices =
         fun () ->

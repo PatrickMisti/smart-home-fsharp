@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- xunit v3: Testprojekte sind eigenständige Executables -->
+    <!-- xunit v3: test projects are standalone executables -->
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 

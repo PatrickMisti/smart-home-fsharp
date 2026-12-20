@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Wird mit Fable nach JavaScript kompiliert (siehe package.json).
-       "dotnet build" dient nur der Typprüfung / IDE-Unterstützung. -->
+  <!-- Compiled to JavaScript by Fable (see package.json).
+       "dotnet build" is only used for type checking and IDE support. -->
 
   <PropertyGroup>
-    <!-- Fable kompiliert die Quellen der Bibliotheken (Feliz, SimpleJson, ...) mit;
-         die sind nicht für F# Nullness-Checks annotiert. -->
+    <!-- Fable also compiles the library sources (Feliz, SimpleJson, ...),
+         which are not annotated for F# nullness checks. -->
     <Nullable>disable</Nullable>
   </PropertyGroup>
 

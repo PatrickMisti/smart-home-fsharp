@@ -3,11 +3,11 @@ module Api.Persistence
 open System
 open Microsoft.Extensions.Configuration
 
-/// Konfiguration für Akka.Persistence.Sql (Abschnitt "Persistence" in appsettings.json).
+/// Configuration for Akka.Persistence.Sql (section "Persistence" in appsettings.json).
 ///
-/// Provider sind LinqToDB-Providernamen, z.B.
-///   "SQLite.MS"    -> SQLite über Microsoft.Data.Sqlite
-///   "PostgreSQL"   -> PostgreSQL über Npgsql
+/// Provider is a LinqToDB provider name, for example
+///   "SQLite.MS"    -> SQLite via Microsoft.Data.Sqlite
+///   "PostgreSQL"   -> PostgreSQL via Npgsql
 [<CLIMutable>]
 type PersistenceOptions =
     { Provider: string
