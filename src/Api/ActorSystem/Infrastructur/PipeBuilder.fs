@@ -105,6 +105,7 @@ module PipeBuilder =
     let buildPipeState(source: Source<Message,NotUsed>) (f: FriendlyName -> IeeeAddress option) (shard: IActorRef) (system: IMaterializer) =
         source
             .Select(stateToEnvelope f)
+            .Where(fun x -> not(String.IsNullOrEmpty x.DeviceId))
             .RunWith(buildSink shard, system)
 
     let buildPipeDevice(source: Source<Message,NotUsed>) (registerDevices: DeviceArc list -> unit) (shard: IActorRef) (system: IMaterializer) : Task<Done> =

@@ -50,7 +50,6 @@ module MqttConnActor =
                 system.Defer(fun () -> conn.Dispose())
                 system.UnstashAll()
                 notify i
-                system.Context.Parent <! conn
                 return! connected conn
             | ConnectFailed ex ->
                 log.Warning(ex, "Connection failed, retrying in 5 seconds")
