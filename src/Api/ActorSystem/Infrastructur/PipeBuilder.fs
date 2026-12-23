@@ -78,10 +78,10 @@ module private PipeBuilderUtils =
         |> List.map (fun x ->
             { DeviceId = IeeeAddress.value x.Address; Msg = Messages.Device x })
 
-    let wireToParent (system: Actor<Messages.DispatcherMsg>) (devices: Device list): unit =
+    let wireToParent (dispatcher: IActorRef) (devices: Device list): unit =
         devices
         |> List.map(fun device -> {Id = device.Address; Friendly = device.FriendlyName})
-        |> (fun devices -> system.Self <! Messages.DispatcherMsg.DevicesDiscovered devices)
+        |> (fun devices -> dispatcher <! Messages.DispatcherMsg.DevicesDiscovered devices)
 
     let unboxResultDeviceList(parsed: Result<Device list, string>): Device list seq =
         match parsed with
@@ -109,7 +109,7 @@ module PipeBuilder =
             .Where(fun x -> not(String.IsNullOrEmpty x.DeviceId))
             .RunWith(buildSink shard, system)
 
-    let buildPipeDevice(source: Source<Message,NotUsed>) (dispatcher: Actor<Messages.DispatcherMsg>) (shard: IActorRef) (system: IMaterializer) : Task<Done> =
+    let buildPipeDevice(source: Source<Message,NotUsed>) (dispatcher: IActorRef) (shard: IActorRef) (system: IMaterializer) : Task<Done> =
         source
             .Select(_.Payload >> parseDevice)
             .SelectMany(unboxResultDeviceList)

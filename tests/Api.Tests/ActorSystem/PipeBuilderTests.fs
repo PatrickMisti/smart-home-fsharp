@@ -20,7 +20,7 @@ type PipeBuilderTests() =
     member private this.RunDevicePipe(message: Message, shard: TestProbe) =
         PipeBuilder.buildPipeDevice
             (Source.Single message)
-            (fun devices -> this.TestActor <! devices)
+            this.TestActor
             shard.Ref
             (this.Sys.Materializer())
 
@@ -43,7 +43,10 @@ type PipeBuilderTests() =
 
         this.RunDevicePipe(TestData.bridgeDevicesMessage, shard) |> ignore
 
-        let reported = this.ExpectMsg<DeviceArc list>()
+        let reported =
+            match this.ExpectMsg<DispatcherMsg>() with
+            | DevicesDiscovered devices -> devices
+            | other -> failwith $"Unexpected message {other}"
         let expected = [ for device in TestData.devices -> { Id = device.Address; Friendly = device.FriendlyName } ]
         Assert.Equal<DeviceArc list>(expected, reported)
         TestData.confirmDevices shard TestData.devices |> ignore

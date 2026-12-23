@@ -10,6 +10,7 @@
     <Compile Include="Mqtt\Parser\ZigbeeToDomainParser.fs" />
     <Compile Include="Mqtt\MqttConnector.fs" />
     <Compile Include="Stub\StubConnector.fs" />
+    <Compile Include="ActorSystem\ShardRegion\RuleActor.fs" />
     <Compile Include="ActorSystem\ShardRegion\DeviceActor.fs" />
     <Compile Include="ActorSystem\Infrastructur\PipeBuilder.fs" />
     <Compile Include="ActorSystem\Infrastructur\MqttConnActor.fs" />

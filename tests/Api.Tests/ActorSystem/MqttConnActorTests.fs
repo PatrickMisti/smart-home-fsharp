@@ -17,7 +17,7 @@ type MqttConnActorTests() =
     [<Fact>]
     member this.``Subscribe replies with a source of the topic messages``() =
         task {
-            let mqtt = spawn this.Sys "mqtt" (create TestData.stubMqttAddress ignore)
+            let mqtt = spawn this.Sys "mqtt" (create TestData.stubMqttAddress)
 
             mqtt.Tell(Subscribe TestData.stubBridgeDevicesMessage.Topic, this.TestActor)
 

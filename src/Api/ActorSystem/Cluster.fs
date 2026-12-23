@@ -35,21 +35,28 @@ module ClusterOptions =
 module ClusterSharding =
     open ClusterOptions
 
-    type ShardingKey = class end
+    type DeviceShardingKey = class end
+    type RuleShardingKey = class end
 
     let private propsOf(behavior: Actor<'Msg> -> Cont<'Msg, 'R>) : Props =
         Props.Create(typeof<FunActor<'Msg, 'R>>, behavior)
 
-    let buildSchema(mediator: IActorRef)(id: string) : Props = propsOf(DeviceActor.create id mediator)
+    let buildDeviceSchema(mediator: IActorRef) (id: string) : Props =
+        propsOf(DeviceActor.create id mediator)
+
+    let buildRuleSchema(mediator: IActorRef) (id: string) : Props =
+        propsOf(RuleActor.create id mediator)
 
     let private entityId(message: obj) : string | null =
         match message with
         | :? DeviceEnvelope as e -> e.DeviceId
+        | :? RuleEnvelope as r -> r.RuleId
         | _ -> null
 
     let private unwrap(message: obj) : obj =
         match message with
         | :? DeviceEnvelope as e -> e.Msg :> obj
+        | :? RuleEnvelope as r -> r.Msg :> obj
         | other -> other
 
     let buildExtractor: IMessageExtractor =

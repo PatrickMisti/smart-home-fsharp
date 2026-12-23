@@ -53,7 +53,7 @@ type DeviceEntityTests() =
 
     [<Fact>]
     member this.``Entity props create a device actor that confirms devices``() =
-        let entity = this.Sys.ActorOf(ClusterSharding.buildSchema (this.CreateTestProbe().Ref) "kitchen-lamp")
+        let entity = this.Sys.ActorOf(ClusterSharding.buildDeviceSchema (this.CreateTestProbe().Ref) "kitchen-lamp")
 
         entity.Tell(Device TestData.devices.Head, this.TestActor)
 

@@ -91,7 +91,7 @@ module Dispatcher =
         and connected(state: State) = actor {
             match! system.Receive() with
             | ConnectBridge(Ok source) ->
-                PipeBuilder.buildPipeDevice source system shard mat |> ignore
+                PipeBuilder.buildPipeDevice source system.Self shard mat |> ignore
                 return! connected state
             | ConnectBridge(Error error) ->
                 log.Error(error, "Could not subscribe to {Topic}", BridgeDevice)

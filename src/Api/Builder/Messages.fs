@@ -53,6 +53,10 @@ module Messages =
         | DevicesDiscovered of DeviceArc list
         | MqttDied
 
+    type RuleEnvelope = {
+        RuleId: string
+        Msg: string
+    }
 
 
 

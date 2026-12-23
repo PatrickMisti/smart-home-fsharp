@@ -21,6 +21,7 @@ open Akka.Cluster.Sharding
 open Api.ActorSystem.Cluster
 open Akka.Cluster.Tools.PublishSubscribe
 open Akka.Actor
+open Google.Protobuf
 
 [<Literal>]
 let exitCode = 0
@@ -43,13 +44,22 @@ let configureAkka (cluster: ClusterOptions.ClusterSettings) (persistence: Persis
         .WithRemoting(cluster.Remote.Host, cluster.Remote.Port)
         .WithClustering(ClusterOptions(SeedNodes = cluster.ClusterSeeds))
         .WithDistributedPubSub(cluster.PubSub)
-        .WithShardRegion<ClusterSharding.ShardingKey>(
+        .WithShardRegion<ClusterSharding.DeviceShardingKey>(
             typeName = "device", 
             entityPropsFactory = (fun _ registry ->
                     let mediator = registry.Get<DistributedPubSub>()
-                    System.Func<string,Props>(fun id -> ClusterSharding.buildSchema mediator id)
+                    System.Func<string,Props>(fun id -> ClusterSharding.buildDeviceSchema mediator id)
                     ), 
             messageExtractor = ClusterSharding.buildExtractor, 
+            shardOptions = ShardOptions()
+        )
+        .WithShardRegion<ClusterSharding.RuleShardingKey>(
+            typeName = "rule",
+            entityPropsFactory = (fun _ registry ->
+                    let mediator = registry.Get<DistributedPubSub>()
+                    System.Func<string, Props>(fun id -> ClusterSharding.buildRuleSchema mediator id)
+                    ),
+            messageExtractor = ClusterSharding.buildExtractor,
             shardOptions = ShardOptions()
         )
         .ConfigureLoggers(fun loggers -> loggers.AddLogger<SerilogLogger>() |> ignore)
@@ -61,7 +71,7 @@ let configureAkka (cluster: ClusterOptions.ClusterSettings) (persistence: Persis
         .WithActors(
             fun sys registry resolver -> 
                 let config = resolver.GetService<IConfiguration>()
-                let sharding = registry.Get<ClusterSharding.ShardingKey>()
+                let sharding = registry.Get<ClusterSharding.DeviceShardingKey>()
                 let disp = spawn sys "dispatcher" (Dispatcher.create config sharding)
                 registry.Register<Dispatcher.DispatcherKey>(disp)
         )
