@@ -19,7 +19,7 @@ module MqttConnActor =
         if mqttAddress.UseStab then StubConnector.connect
         else MqttConnector.connectWithAddress mqttAddress cts
 
-    let create (address: MqttAddress) (notify: MqttConnActorMsg -> unit) (system: Actor<MqttConnActorMsg>) =
+    let create (address: MqttAddress) (system: Actor<MqttConnActorMsg>) =
         let cts = new CancellationTokenSource()
         let startConnect() =
             async {
@@ -44,7 +44,7 @@ module MqttConnActor =
             | Connected(conn) as i -> 
                 system.Defer(fun () -> conn.Dispose())
                 system.UnstashAll()
-                notify i
+                system.Context.Parent <! DispatcherMsg.ConnectedClient
                 return! connected conn
             | ConnectFailed ex ->
                 log.Warning(ex, "Connection failed, retrying in 5 seconds")

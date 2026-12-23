@@ -66,26 +66,16 @@ module Dispatcher =
             return ConnectWildCard(ofChoice source)
         }
 
-    let private createMqttActor (system: Actor<DispatcherMsg>)
-                       (notify: MqttConnActorMsg -> unit)
-                       (addr: MqttAddress): IActorRef =
+    let private createMqttActor (system: Actor<DispatcherMsg>) (addr: MqttAddress): IActorRef =
         let mqtt =
-            spawnOpt system "mqtt" (MqttConnActor.create addr notify)
+            spawnOpt system "mqtt" (MqttConnActor.create addr)
                         [SpawnOption.SupervisorStrategy mqttStrategy]
         system.WatchWith(mqtt, MqttDied) |> ignore
         mqtt
 
-    let private childMsg(system: Actor<DispatcherMsg>) (msg: MqttConnActorMsg): unit =
-        match msg with
-        | MqttConnActorMsg.Connected _ -> system.Self <! ConnectedClient 
-        | _ -> ()
-
     let private createConfig (config: IConfiguration) (system: Actor<DispatcherMsg>) : unit -> IActorRef =
-        let createConn = MqttConnector.loadMqttAddress >> createMqttActor system (childMsg system)
+        let createConn = MqttConnector.loadMqttAddress >> createMqttActor system
         fun () -> config |> createConn
-
-    let private archiveDevices (system: Actor<DispatcherMsg>)(devices: DeviceArc list): unit =
-        system.Self <! DevicesDiscovered devices
 
     let create (config: IConfiguration) (shard: IActorRef) (system: Actor<DispatcherMsg>) =
         let genConf = system |> createConfig config
@@ -101,7 +91,7 @@ module Dispatcher =
         and connected(state: State) = actor {
             match! system.Receive() with
             | ConnectBridge(Ok source) ->
-                PipeBuilder.buildPipeDevice source (archiveDevices system) shard mat |> ignore
+                PipeBuilder.buildPipeDevice source system shard mat |> ignore
                 return! connected state
             | ConnectBridge(Error error) ->
                 log.Error(error, "Could not subscribe to {Topic}", BridgeDevice)

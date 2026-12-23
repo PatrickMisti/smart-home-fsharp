@@ -11,6 +11,7 @@ open Api.Builder.Connectors
 open Akka.Streams.Dsl
 open Akka
 open Akka.Streams
+open Akka.FSharp
 open Akka.Actor
 open System.Threading.Tasks
 open Api.ActorSystem.ShardRegion
@@ -77,10 +78,10 @@ module private PipeBuilderUtils =
         |> List.map (fun x ->
             { DeviceId = IeeeAddress.value x.Address; Msg = Messages.Device x })
 
-    let wireToParent (registerDevices: DeviceArc list -> unit) (devices: Device list): unit =
+    let wireToParent (system: Actor<Messages.DispatcherMsg>) (devices: Device list): unit =
         devices
         |> List.map(fun device -> {Id = device.Address; Friendly = device.FriendlyName})
-        |> registerDevices
+        |> (fun devices -> system.Self <! Messages.DispatcherMsg.DevicesDiscovered devices)
 
     let unboxResultDeviceList(parsed: Result<Device list, string>): Device list seq =
         match parsed with
@@ -108,11 +109,11 @@ module PipeBuilder =
             .Where(fun x -> not(String.IsNullOrEmpty x.DeviceId))
             .RunWith(buildSink shard, system)
 
-    let buildPipeDevice(source: Source<Message,NotUsed>) (registerDevices: DeviceArc list -> unit) (shard: IActorRef) (system: IMaterializer) : Task<Done> =
+    let buildPipeDevice(source: Source<Message,NotUsed>) (dispatcher: Actor<Messages.DispatcherMsg>) (shard: IActorRef) (system: IMaterializer) : Task<Done> =
         source
             .Select(_.Payload >> parseDevice)
             .SelectMany(unboxResultDeviceList)
-            .WireTap(wireToParent registerDevices)
+            .WireTap(wireToParent dispatcher)
             .SelectMany(parseToDeviceEnvelope >> Seq.ofList)
             .RunWith(buildSink shard, system)
  
