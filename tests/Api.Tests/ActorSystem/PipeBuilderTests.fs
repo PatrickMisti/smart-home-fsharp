@@ -9,8 +9,9 @@ open Akka.TestKit.Xunit
 open Shared.Zigbee.Domain
 open Api.Builder.Utils.GeneralUtils
 open Api.Mqtt
+open Api.Builder.Connectors
 open Api.ActorSystem.Infrastructur
-open Api.ActorSystem.ShardRegion.DeviceActor
+open Api.Builder.Messages
 open Api.Tests.ActorSystem
 
 type PipeBuilderTests() =

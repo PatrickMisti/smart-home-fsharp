@@ -6,7 +6,8 @@ open Akka.Streams
 open Akka.Streams.Dsl
 open Akka.TestKit.Xunit
 open Xunit
-open Api.Mqtt
+open Api.Builder.Connectors
+open Api.Builder.Messages
 open Api.ActorSystem.Infrastructur.MqttConnActor
 open Api.Tests.ActorSystem
 
@@ -16,7 +17,7 @@ type MqttConnActorTests() =
     [<Fact>]
     member this.``Subscribe replies with a source of the topic messages``() =
         task {
-            let mqtt = spawn this.Sys "mqtt" (create TestData.stubMqttAddress)
+            let mqtt = spawn this.Sys "mqtt" (create TestData.stubMqttAddress ignore)
 
             mqtt.Tell(Subscribe TestData.stubBridgeDevicesMessage.Topic, this.TestActor)
 

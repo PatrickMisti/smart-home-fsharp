@@ -10,22 +10,7 @@ open Akka
 open Microsoft.Extensions.Configuration
 open Api.Builder.Utils
 open System.Threading
-
-type Message = {Topic: string; Payload: string}
-
-type MqttConnection = {
-    Publish: string -> string -> Async<unit>
-    Subscribe: string -> Async<Source<Message, NotUsed>>
-    Dispose: unit -> unit
-}
-
-[<CLIMutable>]
-type MqttAddress = {
-    Host: string 
-    Port: int
-    UseStab: bool
-}
-
+open Api.Builder.Connectors
 
 module MqttConnector = 
     let private BufferSize = 256

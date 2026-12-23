@@ -9,16 +9,11 @@ open Akka.FSharp
 open System
 open System.Threading
 open Akka.Streams.Actors
+open Api.Builder.Connectors
+open Api.Builder.Messages
 
 module MqttConnActor =
     let private log = Log.ForContext("SourceContext", "MqttConnActor")
-
-    type MqttConnActorMsg = 
-        | Connect
-        | Connected of MqttConnection
-        | ConnectFailed of exn
-        | Publish of topic: string * payload: string
-        | Subscribe of string
 
     let private connect (mqttAddress: MqttAddress) (cts: CancellationToken): Async<MqttConnection> =
         if mqttAddress.UseStab then StubConnector.connect

@@ -4,6 +4,9 @@ open Akka.FSharp
 open Shared.Zigbee
 open Serilog
 open System
+open Akka.Actor
+open Akka.Cluster.Tools.PublishSubscribe
+open Api.Builder.Utils
 
 [<AutoOpen>]
 module Device =
@@ -33,21 +36,11 @@ module Device =
     let defaultDeviceState: Domain.DeviceState = {Values = Map.empty; ReceivedAt= DateTimeOffset.MinValue}
 
 module DeviceActor =
-    type DeviceMsg =
-    | DeviceState of Domain.DeviceState
-    | Device of Domain.Device
-    | DeviceRegistered
-    | Ack
-    | None
+    open Api.Builder.Messages
 
-    type DeviceEnvelope = {
-        DeviceId: string
-        Msg: DeviceMsg
-    }
-
-    let defaultDeviceEnvelope = {DeviceId= ""; Msg = None}
-
-    let create(deviceId: string) (system: Actor<DeviceMsg>) =
+    let create(deviceId: string) (mediator: IActorRef) (system: Actor<DeviceMsg>) =
+        //mediator <! Publish(Topics.deviceStateWithString deviceId, DeviceStateChanged)
+        
         let rec setup () = actor {
             match! system.Receive() with
             | Device s ->

@@ -4,6 +4,7 @@ open Akka.FSharp
 open Akka.TestKit.Xunit
 open Xunit
 open Api.ActorSystem.ShardRegion.DeviceActor
+open Api.Builder.Messages
 open Api.Tests.ActorSystem
 
 type DeviceActorTests() =
@@ -11,7 +12,7 @@ type DeviceActorTests() =
 
     [<Fact>]
     member this.``Device message is confirmed with DeviceRegistered``() =
-        let device = spawn this.Sys "device" (create "kitchen-lamp")
+        let device = spawn this.Sys "device" (create "kitchen-lamp" (this.CreateTestProbe().Ref))
 
         device.Tell(Device TestData.devices.Head, this.TestActor)
 
@@ -19,7 +20,7 @@ type DeviceActorTests() =
 
     [<Fact>]
     member this.``Messages other than Device get no reply``() =
-        let device = spawn this.Sys "device" (create "kitchen-lamp")
+        let device = spawn this.Sys "device" (create "kitchen-lamp" (this.CreateTestProbe().Ref))
         let otherSender = this.CreateTestProbe()
 
         device.Tell(DeviceRegistered, otherSender)

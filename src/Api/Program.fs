@@ -19,6 +19,8 @@ open Akka.Remote.Hosting
 open Akka.Cluster.Hosting
 open Akka.Cluster.Sharding
 open Api.ActorSystem.Cluster
+open Akka.Cluster.Tools.PublishSubscribe
+open Akka.Actor
 
 [<Literal>]
 let exitCode = 0
@@ -40,11 +42,16 @@ let configureAkka (cluster: ClusterOptions.ClusterSettings) (persistence: Persis
     akka
         .WithRemoting(cluster.Remote.Host, cluster.Remote.Port)
         .WithClustering(ClusterOptions(SeedNodes = cluster.ClusterSeeds))
+        .WithDistributedPubSub(cluster.PubSub)
         .WithShardRegion<ClusterSharding.ShardingKey>(
             typeName = "device", 
-            entityPropsFactory = ClusterSharding.buildSchema, 
+            entityPropsFactory = (fun _ registry ->
+                    let mediator = registry.Get<DistributedPubSub>()
+                    System.Func<string,Props>(fun id -> ClusterSharding.buildSchema mediator id)
+                    ), 
             messageExtractor = ClusterSharding.buildExtractor, 
-            shardOptions = ShardOptions())
+            shardOptions = ShardOptions()
+        )
         .ConfigureLoggers(fun loggers -> loggers.AddLogger<SerilogLogger>() |> ignore)
         .WithSqlPersistence(
             connectionString = persistence.ConnectionString,

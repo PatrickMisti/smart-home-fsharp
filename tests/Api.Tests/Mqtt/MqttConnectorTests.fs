@@ -11,6 +11,7 @@ open Akka.Streams
 open Akka.Streams.Dsl
 open Xunit
 open Api.Mqtt
+open Api.Builder.Connectors
 
 let private host = Environment.GetEnvironmentVariable "MQTT_HOST" |> Option.ofObj |> Option.defaultValue "rasp5"
 
@@ -32,7 +33,7 @@ let private firstMessage (system: ActorSystem) (messages: Source<Message, NotUse
 let ``Published message reaches subscriber of the same topic`` () =
     task {
         use system = ActorSystem.Create "mqtt-connector-tests"
-        let! connection = MqttConnector.connect host port
+        let! connection = MqttConnector.connect host port TestContext.Current.CancellationToken
         let topic = testTopic "roundtrip"
         let! messages = connection.Subscribe topic
         let message = firstMessage system messages
@@ -48,7 +49,7 @@ let ``Published message reaches subscriber of the same topic`` () =
 let ``Zigbee2Mqtt bridge device report`` () =
     task {
         use system = ActorSystem.Create "mqtt-connector-tests"
-        let! connection = MqttConnector.connect host port
+        let! connection = MqttConnector.connect host port TestContext.Current.CancellationToken
         let! messages = connection.Subscribe "zigbee2mqtt/bridge/devices"
         let! state = firstMessage system messages
 
@@ -62,7 +63,7 @@ let ``Zigbee2Mqtt bridge device report`` () =
 let ``Zigbee2MQTT bridge reports online`` () =
     task {
         use system = ActorSystem.Create "mqtt-connector-tests"
-        let! connection = MqttConnector.connect host port
+        let! connection = MqttConnector.connect host port TestContext.Current.CancellationToken
         let! messages = connection.Subscribe "zigbee2mqtt/bridge/state"
 
         let! state = firstMessage system messages

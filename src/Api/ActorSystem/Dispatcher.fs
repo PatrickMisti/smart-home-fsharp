@@ -13,6 +13,8 @@ open Microsoft.Extensions.Configuration
 open Api.ActorSystem.Infrastructur
 open Api.Builder.Utils.GeneralUtils
 open Shared.Zigbee
+open Api.Builder.Messages
+open Api.Builder.Connectors
 
 [<AutoOpen>]
 module private DispatcherUtils =
@@ -43,18 +45,12 @@ module private DispatcherUtils =
 
 module Dispatcher =
     type DispatcherKey = class end
-    type DispatcherMsg =
-        | ConnectedClient
-        | ConnectBridge of Result<Source<Message,NotUsed>, exn>
-        | ConnectWildCard of Result<Source<Message, NotUsed>, exn>
-        | DevicesDiscovered of DeviceArc list
-        | MqttDied
-
+    
     let private bridgeDevice (mqtt: IActorRef) : Async<DispatcherMsg> =
         async {
             let! source =
                 mqtt.Ask<Source<Message, NotUsed>>(
-                    MqttConnActor.MqttConnActorMsg.Subscribe BridgeDevice,
+                    MqttConnActorMsg.Subscribe BridgeDevice,
                     TimeSpan.FromSeconds 3.)
                 |> Async.Catch
             return ConnectBridge(ofChoice source)
@@ -64,14 +60,14 @@ module Dispatcher =
         async {
             let! source =
                 mqtt.Ask<Source<Message, NotUsed>>(
-                    MqttConnActor.MqttConnActorMsg.Subscribe StateDevice,
+                    MqttConnActorMsg.Subscribe StateDevice,
                     TimeSpan.FromSeconds 3.)
                  |> Async.Catch
             return ConnectWildCard(ofChoice source)
         }
 
     let private createMqttActor (system: Actor<DispatcherMsg>)
-                       (notify: MqttConnActor.MqttConnActorMsg -> unit)
+                       (notify: MqttConnActorMsg -> unit)
                        (addr: MqttAddress): IActorRef =
         let mqtt =
             spawnOpt system "mqtt" (MqttConnActor.create addr notify)
@@ -79,9 +75,9 @@ module Dispatcher =
         system.WatchWith(mqtt, MqttDied) |> ignore
         mqtt
 
-    let private childMsg(system: Actor<DispatcherMsg>) (msg: MqttConnActor.MqttConnActorMsg): unit =
+    let private childMsg(system: Actor<DispatcherMsg>) (msg: MqttConnActorMsg): unit =
         match msg with
-        | MqttConnActor.MqttConnActorMsg.Connected _ -> system.Self <! ConnectedClient 
+        | MqttConnActorMsg.Connected _ -> system.Self <! ConnectedClient 
         | _ -> ()
 
     let private createConfig (config: IConfiguration) (system: Actor<DispatcherMsg>) : unit -> IActorRef =

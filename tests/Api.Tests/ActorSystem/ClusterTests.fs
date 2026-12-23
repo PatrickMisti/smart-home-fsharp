@@ -3,7 +3,7 @@ module Api.Tests.ActorSystem.ClusterTests
 open Akka.TestKit.Xunit
 open Xunit
 open Api.ActorSystem.Cluster
-open Api.ActorSystem.ShardRegion.DeviceActor
+open Api.Builder.Messages
 open Api.Tests.ActorSystem
 
 let private envelopeFor deviceId message = { DeviceId = deviceId; Msg = message }
@@ -53,7 +53,7 @@ type DeviceEntityTests() =
 
     [<Fact>]
     member this.``Entity props create a device actor that confirms devices``() =
-        let entity = this.Sys.ActorOf(ClusterSharding.buildSchema "kitchen-lamp")
+        let entity = this.Sys.ActorOf(ClusterSharding.buildSchema (this.CreateTestProbe().Ref) "kitchen-lamp")
 
         entity.Tell(Device TestData.devices.Head, this.TestActor)
 

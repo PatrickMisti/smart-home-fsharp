@@ -7,7 +7,7 @@ open Shared.Zigbee.Domain
 open Api.Builder.Utils.GeneralUtils
 open Api.Mqtt.Parser.ZigbeeToDomainParser
 open Api.Mqtt
-open Api.ActorSystem.ShardRegion.DeviceActor
+open Api.Builder.Connectors
 open Akka.Streams.Dsl
 open Akka
 open Akka.Streams
@@ -15,7 +15,7 @@ open Akka.Actor
 open System.Threading.Tasks
 open Api.ActorSystem.ShardRegion
 
-module private MqttTopic =
+module MqttTopic =
     [<Literal>]
     let BaseTopic = "zigbee2mqtt/"
 
@@ -56,7 +56,7 @@ module private PipeBuilderUtils =
             | _ -> return! Error "bridge/devices: expected array"
         }
 
-    let stateToEnvelope (toAddress: FriendlyName -> IeeeAddress option)(message: Message): DeviceEnvelope =
+    let stateToEnvelope (toAddress: FriendlyName -> IeeeAddress option)(message: Message): Messages.DeviceEnvelope =
         let envelope =
             result {
                 let! name = message.Topic |> MqttTopic.parseTopic |> FriendlyName.tryParse
@@ -64,18 +64,18 @@ module private PipeBuilderUtils =
                 let address = toAddress name
                 match address with
                 | Some n ->
-                    return {DeviceId = n.ToString(); Msg = DeviceState state}
+                    return {Messages.DeviceId = IeeeAddress.value n; Messages.Msg = Messages.DeviceMsg.DeviceState state}
                 | _ -> return! Error "not found"
             }
 
         match envelope with
         | Ok env -> env
-        | Error _ -> DeviceActor.defaultDeviceEnvelope
+        | Error _ -> Messages.defaultDeviceEnvelope
 
-    let parseToDeviceEnvelope (devices: Device list) : DeviceEnvelope list =
+    let parseToDeviceEnvelope (devices: Device list) : Messages.DeviceEnvelope list =
         devices
         |> List.map (fun x ->
-            { DeviceId = x.Address.ToString(); Msg = DeviceMsg.Device x })
+            { DeviceId = IeeeAddress.value x.Address; Msg = Messages.Device x })
 
     let wireToParent (registerDevices: DeviceArc list -> unit) (devices: Device list): unit =
         devices
@@ -90,13 +90,13 @@ module private PipeBuilderUtils =
             Seq.empty
 
 module PipeBuilder =
-    let private buildSink(shard: IActorRef): Sink<DeviceEnvelope, Task<Done>> =
+    let private buildSink(shard: IActorRef): Sink<Messages.DeviceEnvelope, Task<Done>> =
         Sink.ForEachAsync(
         Parallel,
         fun envelope ->
                     task {
                         try
-                            let! _ = shard.Ask<DeviceMsg>(envelope, TimeSpan.FromSeconds 3.)
+                            let! _ = shard.Ask<Messages.DeviceMsg>(envelope, TimeSpan.FromSeconds 3.)
                             ()
                         with ex ->
                             log.Warning(ex, "Device {Id} did not answer", envelope.DeviceId)

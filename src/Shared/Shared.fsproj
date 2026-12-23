@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <Compile Include="Zigbee\Domain.fs" />
+    <Compile Include="Rules.fs" />
     <Compile Include="Api.fs" />
   </ItemGroup>
 

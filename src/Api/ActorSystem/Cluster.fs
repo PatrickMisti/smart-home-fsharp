@@ -7,6 +7,7 @@ open Akka.FSharp
 open Akka.Actor
 open Api.ActorSystem
 open Api.ActorSystem.ShardRegion
+open Api.Builder.Messages
 open Akka.Cluster.Sharding
 
 module ClusterOptions = 
@@ -25,6 +26,7 @@ module ClusterOptions =
     type ClusterSettings = {
         Remote: IpEndpoint
         ClusterSeeds: string array
+        PubSub: string
     }
 
     let loadConfig (config: IConfiguration) : ClusterSettings =
@@ -38,16 +40,16 @@ module ClusterSharding =
     let private propsOf(behavior: Actor<'Msg> -> Cont<'Msg, 'R>) : Props =
         Props.Create(typeof<FunActor<'Msg, 'R>>, behavior)
 
-    let buildSchema(id: string) : Props = propsOf(DeviceActor.create id)
+    let buildSchema(mediator: IActorRef)(id: string) : Props = propsOf(DeviceActor.create id mediator)
 
     let private entityId(message: obj) : string | null =
         match message with
-        | :? DeviceActor.DeviceEnvelope as e -> e.DeviceId
+        | :? DeviceEnvelope as e -> e.DeviceId
         | _ -> null
 
     let private unwrap(message: obj) : obj =
         match message with
-        | :? DeviceActor.DeviceEnvelope as e -> e.Msg :> obj
+        | :? DeviceEnvelope as e -> e.Msg :> obj
         | other -> other
 
     let buildExtractor: IMessageExtractor =
