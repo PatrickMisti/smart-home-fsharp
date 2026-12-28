@@ -8,6 +8,8 @@
   <ItemGroup>
     <Compile Include="Mock\ZigbeeJson.fs" />
     <Compile Include="Mqtt\Parser\ZigbeeToDomainParserTests.fs" />
+    <Compile Include="Mock\FakeMqttClient.fs" />
+    <Compile Include="Mqtt\MqttSubscriptionTests.fs" />
     <Compile Include="Mqtt\MqttConnectorTests.fs" />
     <Compile Include="Stub\StubConnectorTests.fs" />
     <Compile Include="ActorSystem\TestData.fs" />

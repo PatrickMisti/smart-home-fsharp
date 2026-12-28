@@ -22,10 +22,15 @@ module MqttConnector =
         {Topic = event.ApplicationMessage.Topic; 
          Payload = event.ApplicationMessage.ConvertPayloadToString()}
 
-    let private combineQueueToMqtt(client: IMqttClient)(m: ISourceQueueWithComplete<Message>): NotUsed =
+    let private matchesTopic (topicFilter: string) (event: MqttApplicationMessageReceivedEventArgs) : bool =
+        MqttTopicFilterComparer.Compare(event.ApplicationMessage.Topic, topicFilter) = MqttTopicFilterCompareResult.IsMatch
+
+    let private combineQueueToMqtt (client: IMqttClient) (topicFilter: string) (m: ISourceQueueWithComplete<Message>) : unit =
         let handler = 
             Func<MqttApplicationMessageReceivedEventArgs, Task>(
-                fun x -> m.OfferAsync(toMessage x) :> Task)
+                fun x ->
+                    if matchesTopic topicFilter x then m.OfferAsync(toMessage x) :> Task
+                    else Task.CompletedTask)
 
         client.add_ApplicationMessageReceivedAsync(handler)
 
@@ -36,16 +41,25 @@ module MqttConnector =
                 client.remove_ApplicationMessageReceivedAsync handler
         } |> ignore
 
-        NotUsed.Instance
+    /// Subscribes when the source is materialized. The queue has to listen first, because the broker
+    /// sends retained messages right after the subscription. A failed subscription fails the stream.
+    let subscribe (client: IMqttClient) (topicFilter: string) : Source<Message, NotUsed> =
+        Source
+            .Queue<Message>(BufferSize, OverflowSty)
+            .MapMaterializedValue(fun queue ->
+                combineQueueToMqtt client topicFilter queue
 
-    
+                task {
+                    try
+                        let! _ = client.SubscribeAsync topicFilter
+                        ()
+                    with ex -> queue.Fail ex
+                } |> ignore
+
+                NotUsed.Instance)
+
     let connect (host: string) (port: int) (cts: CancellationToken) : Async<MqttConnection> = async {
         let client = MqttClientFactory().CreateMqttClient()
-        let source = 
-            Source
-                .Queue(BufferSize, OverflowSty)
-                .MapMaterializedValue(combineQueueToMqtt client)
-
 
         log.Information "Connecting to mqtt borker ..."
         let options = MqttClientOptionsBuilder().WithTcpServer(host, port).Build()
@@ -59,11 +73,12 @@ module MqttConnector =
         log.Information "Connected to mqtt broker"
 
         return {
-            Publish = fun topic payload -> client.PublishStringAsync(topic, payload) |> Async.AwaitTask |> Async.Ignore
+            Publish = fun topic payload ->
+                log.Information("Mqtt publish topic: {t} with payload: {p}", topic, payload)
+                client.PublishStringAsync(topic, payload) |> Async.AwaitTask |> Async.Ignore
             Subscribe = fun topic -> async {
-                    let! subscription = client.SubscribeAsync topic |> Async.AwaitTask
-                    // Todo: maybe with result when error 
-                    return source
+                    log.Information("Mqtt subscribe to topic {o}", topic)
+                    return subscribe client topic
                 }
             Dispose = fun () -> client.Dispose()
         }
