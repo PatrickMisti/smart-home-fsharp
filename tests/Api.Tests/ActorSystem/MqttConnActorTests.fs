@@ -15,6 +15,14 @@ type MqttConnActorTests() =
     inherit TestKit()
 
     [<Fact>]
+    member this.``Publish is confirmed to the sender``() =
+        let mqtt = spawn this.Sys "mqtt" (create TestData.stubMqttAddress)
+
+        mqtt.Tell(Publish("zigbee2mqtt/lamp/get", "{}"), this.TestActor)
+
+        Assert.Equal(Ok(), this.ExpectMsg<Result<unit, string>>())
+
+    [<Fact>]
     member this.``Subscribe replies with a source of the topic messages``() =
         task {
             let mqtt = spawn this.Sys "mqtt" (create TestData.stubMqttAddress)

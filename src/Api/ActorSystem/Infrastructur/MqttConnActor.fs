@@ -35,6 +35,15 @@ module MqttConnActor =
                 return source
             } |!> asker
 
+        let publishFor (asker: IActorRef) (client: MqttConnection) (topic: string) (payload: string) =
+            async {
+                match! client.Publish topic payload |> Async.Catch with
+                | Choice1Of2 () -> return Ok ()
+                | Choice2Of2 ex ->
+                    log.Error(ex, "Could not publish to {Topic}", topic)
+                    return Error ex.Message
+            } |!> asker
+
         let retryLater() =
             system.Context.System.Scheduler.ScheduleTellOnce(
                 TimeSpan.FromSeconds 5.0, system.Self, Connect, system.Self)
@@ -70,7 +79,7 @@ module MqttConnActor =
         and connected(state: MqttConnection) = actor {
             match! system.Receive() with
             | Publish(topic, payload) -> 
-                publish (state.Publish topic, payload) |>ignore
+                publishFor (system.Sender()) state topic payload
                 return! connected state
             | Subscribe topic ->
                 subscribeFor (system.Sender()) state topic
