@@ -4,6 +4,7 @@ open System
 open System.Text.Json
 open Api.Mqtt
 open Serilog
+open Api.Builder.Connectors
 
 module StubData =
     /// Payload of zigbee2mqtt/bridge/devices with only the Shelly power strip, taken from doc/mqtt-proto.txt.

@@ -3,6 +3,7 @@
 open Microsoft.Extensions.Configuration
 open System.Text.Json
 open Shared.Zigbee.Domain
+open Akka.Actor
 
 
 module ConfigUtils =
@@ -37,3 +38,13 @@ module GeneralUtils =
         with
             :? JsonException as ex -> Error $"Invalid Json: {ex.Message}"
 
+module Topics =
+    [<Literal>]
+    let allDeviceStates = "device-states"
+
+    let deviceStateWithString(address: string): string =
+        $"device-state/{address}"
+    let deviceWithString(address: string): string =
+        $"device/{address}"
+    let deviceState (address: IeeeAddress): string =
+        deviceStateWithString(IeeeAddress.value address)

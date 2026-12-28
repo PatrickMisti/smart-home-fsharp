@@ -6,17 +6,18 @@ open Microsoft.Extensions.Configuration
 open Api.Tests.Mock
 open Shared.Zigbee.Domain
 open Api.Mqtt
+open Api.Builder.Connectors
 open Api.Mqtt.Parser
 open Api.Stub
 open Akka.TestKit
-open Api.ActorSystem.ShardRegion.DeviceActor
+open Api.Builder.Messages
 
 let private parseDevices (json: string) : Device list =
     match json |> JsonDocument.Parse |> _.RootElement |> ZigbeeToDomainParser.devices with
     | Ok devices -> devices
     | Error error -> failwith error
 
-let idsOf (devices: Device list) : Set<string> = devices |> List.map _.Address.ToString() |> Set.ofList
+let idsOf (devices: Device list) : Set<string> = devices |> List.map (_.Address >> IeeeAddress.value) |> Set.ofList
 
 let devices: Device list = parseDevices ZigbeeJson.zigbeeDevicesJson
 

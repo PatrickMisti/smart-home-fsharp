@@ -1,22 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- xunit v3: Testprojekte sind eigenständige Executables -->
+    <!-- xunit v3: test projects are standalone executables -->
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="Mock\ZigbeeJson.fs" />
     <Compile Include="Mqtt\Parser\ZigbeeToDomainParserTests.fs" />
+    <Compile Include="Mock\FakeMqttClient.fs" />
+    <Compile Include="Mqtt\MqttSubscriptionTests.fs" />
     <Compile Include="Mqtt\MqttConnectorTests.fs" />
     <Compile Include="Stub\StubConnectorTests.fs" />
     <Compile Include="ActorSystem\TestData.fs" />
     <Compile Include="ActorSystem\DeviceActorTests.fs" />
+    <Compile Include="ActorSystem\DeviceOverviewActorTests.fs" />
     <Compile Include="ActorSystem\ClusterTests.fs" />
     <Compile Include="ActorSystem\MqttConnActorTests.fs" />
     <Compile Include="ActorSystem\MqttTopicTests.fs" />
     <Compile Include="ActorSystem\PipeBuilderTests.fs" />
     <Compile Include="ActorSystem\DispatcherTests.fs" />
+    <Compile Include="DeviceStreamTests.fs" />
+    <Compile Include="SmartHomeApiTests.fs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,7 +5,18 @@ open Akka.FSharp
 open Akka.TestKit.Xunit
 open Xunit
 open Api.ActorSystem
+open Api.Builder.Utils.GeneralUtils
 open Api.Tests.ActorSystem
+
+let private knownDevices = [ for device in TestData.devices -> { Id = device.Address; Friendly = device.FriendlyName } ]
+
+[<Fact>]
+let ``Repeated device list contains no new devices`` () =
+    Assert.False(Dispatcher.hasNewDevices (Set.ofList knownDevices) knownDevices)
+
+[<Fact>]
+let ``Device list with an unknown device contains new devices`` () =
+    Assert.True(Dispatcher.hasNewDevices (Set.ofList knownDevices.Tail) knownDevices)
 
 type DispatcherTests() =
     inherit TestKit()

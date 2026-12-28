@@ -9,6 +9,7 @@ open System.Configuration
 open Api.Builder
 open Microsoft.Extensions.Configuration
 open Api.Mqtt
+open Api.Builder.Connectors
 open Api.Stub
 open Akka.Streams.Dsl
 open Akka.Actor

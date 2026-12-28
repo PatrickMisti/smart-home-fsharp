@@ -7,6 +7,8 @@ open Akka.FSharp
 open Akka.Actor
 open Api.ActorSystem
 open Api.ActorSystem.ShardRegion
+open Api.Builder.Messages
+open Akka.Cluster.Hosting
 open Akka.Cluster.Sharding
 
 module ClusterOptions = 
@@ -25,6 +27,7 @@ module ClusterOptions =
     type ClusterSettings = {
         Remote: IpEndpoint
         ClusterSeeds: string array
+        PubSub: string
     }
 
     let loadConfig (config: IConfiguration) : ClusterSettings =
@@ -33,21 +36,32 @@ module ClusterOptions =
 module ClusterSharding =
     open ClusterOptions
 
-    type ShardingKey = class end
+    type DeviceShardingKey = class end
+    type RuleShardingKey = class end
+
+    // A stopped device actor loses its configuration and ignores states until the next device list.
+    // Battery devices report rarely, so their actors have to survive long idle times.
+    let deviceShardOptions: ShardOptions = ShardOptions(ShouldPassivateIdleEntities = false)
 
     let private propsOf(behavior: Actor<'Msg> -> Cont<'Msg, 'R>) : Props =
         Props.Create(typeof<FunActor<'Msg, 'R>>, behavior)
 
-    let buildSchema(id: string) : Props = propsOf(DeviceActor.create id)
+    let buildDeviceSchema(mediator: IActorRef) (id: string) : Props =
+        propsOf(DeviceActor.create id mediator)
+
+    let buildRuleSchema(mediator: IActorRef) (id: string) : Props =
+        propsOf(RuleActor.create id mediator)
 
     let private entityId(message: obj) : string | null =
         match message with
-        | :? DeviceActor.DeviceEnvelope as e -> e.DeviceId
+        | :? DeviceEnvelope as e -> e.DeviceId
+        | :? RuleEnvelope as r -> r.RuleId
         | _ -> null
 
     let private unwrap(message: obj) : obj =
         match message with
-        | :? DeviceActor.DeviceEnvelope as e -> e.Msg :> obj
+        | :? DeviceEnvelope as e -> e.Msg :> obj
+        | :? RuleEnvelope as r -> r.Msg :> obj
         | other -> other
 
     let buildExtractor: IMessageExtractor =

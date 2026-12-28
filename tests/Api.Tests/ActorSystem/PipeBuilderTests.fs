@@ -9,8 +9,9 @@ open Akka.TestKit.Xunit
 open Shared.Zigbee.Domain
 open Api.Builder.Utils.GeneralUtils
 open Api.Mqtt
+open Api.Builder.Connectors
 open Api.ActorSystem.Infrastructur
-open Api.ActorSystem.ShardRegion.DeviceActor
+open Api.Builder.Messages
 open Api.Tests.ActorSystem
 
 type PipeBuilderTests() =
@@ -19,7 +20,7 @@ type PipeBuilderTests() =
     member private this.RunDevicePipe(message: Message, shard: TestProbe) =
         PipeBuilder.buildPipeDevice
             (Source.Single message)
-            (fun devices -> this.TestActor <! devices)
+            this.TestActor
             shard.Ref
             (this.Sys.Materializer())
 
@@ -42,10 +43,31 @@ type PipeBuilderTests() =
 
         this.RunDevicePipe(TestData.bridgeDevicesMessage, shard) |> ignore
 
-        let reported = this.ExpectMsg<DeviceArc list>()
+        let reported =
+            match this.ExpectMsg<DispatcherMsg>() with
+            | DevicesDiscovered devices -> devices
+            | other -> failwith $"Unexpected message {other}"
         let expected = [ for device in TestData.devices -> { Id = device.Address; Friendly = device.FriendlyName } ]
         Assert.Equal<DeviceArc list>(expected, reported)
         TestData.confirmDevices shard TestData.devices |> ignore
+
+    [<Fact>]
+    member this.``Availability is sent as availability and not as device state``() =
+        let shard = this.CreateTestProbe()
+        let device = TestData.devices.Head
+        let message =
+            { Topic = $"zigbee2mqtt/{FriendlyName.value device.FriendlyName}/availability"
+              Payload = """{ "state": "online" }""" }
+
+        PipeBuilder.buildPipeState
+            (Source.Single message)
+            (fun name -> if name = device.FriendlyName then Some device.Address else Option.None)
+            shard.Ref
+            (this.Sys.Materializer())
+        |> ignore
+
+        shard.ExpectMsg { DeviceId = IeeeAddress.value device.Address; Msg = Availability Online } |> ignore
+        shard.Reply Ack
 
     [<Fact>]
     member this.``Payload that is not a device list is skipped``() =

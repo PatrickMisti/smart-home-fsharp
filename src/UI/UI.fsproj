@@ -1,17 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Wird mit Fable nach JavaScript kompiliert (siehe package.json).
-       "dotnet build" dient nur der Typprüfung / IDE-Unterstützung. -->
+  <!-- Compiled to JavaScript by Fable (see package.json).
+       "dotnet build" is only used for type checking and IDE support. -->
 
   <PropertyGroup>
-    <!-- Fable kompiliert die Quellen der Bibliotheken (Feliz, SimpleJson, ...) mit;
-         die sind nicht für F# Nullness-Checks annotiert. -->
+    <!-- Fable also compiles the library sources (Feliz, SimpleJson, ...),
+         which are not annotated for F# nullness checks. -->
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Api.fs" />
-    <Compile Include="App.fs" />
+    <Compile Include="Backend\SmartHomeApi.fs" />
+    <Compile Include="Backend\EventSource.fs" />
+    <Compile Include="Backend\DeviceStream.fs" />
+    <Compile Include="Widgets\BadgeWidget.fs" />
+    <Compile Include="Widgets\PropertyWidget.fs" />
+    <Compile Include="Widgets\ButtonWidget.fs" />
+    <Compile Include="Widgets\DeviceWidget.fs" />
+    <Compile Include="Pages\DevicesPage.fs" />
     <Compile Include="Main.fs" />
   </ItemGroup>
 
