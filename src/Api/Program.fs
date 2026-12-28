@@ -9,6 +9,7 @@ open Fable.Remoting.Giraffe
 open Fable.Remoting.Server
 open Giraffe
 open Microsoft.AspNetCore.Builder
+open Microsoft.AspNetCore.Http
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
 open Serilog
@@ -22,6 +23,7 @@ open Api.ActorSystem.Cluster
 open Akka.Cluster.Tools.PublishSubscribe
 open Akka.Actor
 open Google.Protobuf
+open Api.Publisher
 
 [<Literal>]
 let exitCode = 0
@@ -29,12 +31,15 @@ let exitCode = 0
 let remotingHandler: HttpHandler =
     Remoting.createApi ()
     |> Remoting.withRouteBuilder Route.builder
-    |> Remoting.fromValue (SmartHomeApi.create ())
+    |> Remoting.fromContext (fun (ctx: HttpContext) ->
+        let registry = ctx.GetService<ActorRegistry>()
+        SmartHomeApi.create (registry.Get<ClusterSharding.DeviceShardingKey>()) (registry.Get<Dispatcher.DispatcherKey>()))
     |> Remoting.buildHttpHandler
 
 let webApp: HttpHandler =
     choose [
         remotingHandler
+        GET >=> route "/api/device-stream" >=> DeviceStream.handler
         GET >=> route "/health" >=> text "ok"
         RequestErrors.NOT_FOUND "Not found"
     ]
@@ -45,13 +50,13 @@ let configureAkka (cluster: ClusterOptions.ClusterSettings) (persistence: Persis
         .WithClustering(ClusterOptions(SeedNodes = cluster.ClusterSeeds))
         .WithDistributedPubSub(cluster.PubSub)
         .WithShardRegion<ClusterSharding.DeviceShardingKey>(
-            typeName = "device", 
+            typeName = "device",
             entityPropsFactory = (fun _ registry ->
                     let mediator = registry.Get<DistributedPubSub>()
                     System.Func<string,Props>(fun id -> ClusterSharding.buildDeviceSchema mediator id)
                     ), 
-            messageExtractor = ClusterSharding.buildExtractor, 
-            shardOptions = ShardOptions()
+            messageExtractor = ClusterSharding.buildExtractor,
+            shardOptions = ClusterSharding.deviceShardOptions
         )
         .WithShardRegion<ClusterSharding.RuleShardingKey>(
             typeName = "rule",
@@ -72,6 +77,8 @@ let configureAkka (cluster: ClusterOptions.ClusterSettings) (persistence: Persis
             fun sys registry resolver -> 
                 let config = resolver.GetService<IConfiguration>()
                 let sharding = registry.Get<ClusterSharding.DeviceShardingKey>()
+                let overview = spawn sys "device-overview" (DeviceOverviewActor.create (registry.Get<DistributedPubSub>()))
+                registry.Register<DeviceOverviewActor.DeviceOverviewKey>(overview)
                 let disp = spawn sys "dispatcher" (Dispatcher.create config sharding)
                 registry.Register<Dispatcher.DispatcherKey>(disp)
         )

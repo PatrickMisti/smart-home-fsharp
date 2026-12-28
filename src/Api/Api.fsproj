@@ -16,8 +16,10 @@
     <Compile Include="ActorSystem\Infrastructur\MqttConnActor.fs" />
     <Compile Include="ActorSystem\Cluster.fs" />
     <Compile Include="ActorSystem\Dispatcher.fs" />
+    <Compile Include="ActorSystem\DeviceOverviewActor.fs" />
+    <Compile Include="Publisher\SmartHomeApi.fs" />
+    <Compile Include="Publisher\DeviceStream.fs" />
     <Compile Include="Persistence.fs" />
-    <Compile Include="SmartHomeApi.fs" />
     <Compile Include="ZigbeeService.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

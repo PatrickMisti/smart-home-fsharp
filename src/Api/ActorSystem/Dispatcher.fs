@@ -100,6 +100,9 @@ module Dispatcher =
             | ConnectedClient ->
                 bridgeDevice state.MqttConn |!> system.Self
                 return! connected state
+            | PublishCommand(topic, payload) ->
+                state.MqttConn.Forward(MqttConnActorMsg.Publish(topic, payload))
+                return! connecting state
             | _ -> return! connecting state
         }
         and connected(state: State) = actor {
@@ -121,6 +124,9 @@ module Dispatcher =
                     |> Option.map _.Id
 
                 PipeBuilder.buildPipeState source findIee shard mat |> logFailure StateDevice
+                return! connected state
+            | PublishCommand(topic, payload) ->
+                state.MqttConn.Forward(MqttConnActorMsg.Publish(topic, payload))
                 return! connected state
             | MqttDied ->
                 log.Warning "Mqtt broke down .. restart"

@@ -20,20 +20,23 @@ module MqttTopic =
     [<Literal>]
     let BaseTopic = "zigbee2mqtt/"
 
-    let private commandSuffixes = [ "/set"; "/get"; "/availability" ]
+    [<Literal>]
+    let private AvailabilitySuffix = "/availability"
 
-    let private removeCommandSuffix (topic: string) : string =
-        commandSuffixes
-        |> List.tryFind topic.EndsWith
-        |> Option.map (fun suffix -> topic[.. topic.Length - suffix.Length - 1])
-        |> Option.defaultValue topic
+    let private commandSuffixes = [ "/set"; "/get" ]
+
+    // Commands are requests to a device. Only the device itself reports its state.
+    let private isCommand (topic: string) : bool = commandSuffixes |> List.exists topic.EndsWith
+
+    let isAvailability (topic: string) : bool = topic.EndsWith AvailabilitySuffix
 
     /// Extracts the friendly name from a Zigbee2MQTT device topic.
-    /// Returns an empty string for bridge or foreign topics, so FriendlyName.tryParse rejects them.
+    /// Returns an empty string for command, bridge or foreign topics, so FriendlyName.tryParse rejects them.
     let parseTopic (topic: string) : string =
-        if not (topic.StartsWith BaseTopic) then ""
+        if not (topic.StartsWith BaseTopic) || isCommand topic then ""
         else
-            let name = topic[BaseTopic.Length ..] |> removeCommandSuffix
+            let suffixLength = if isAvailability topic then AvailabilitySuffix.Length else 0
+            let name = topic[BaseTopic.Length .. topic.Length - suffixLength - 1]
             if name.StartsWith "bridge/" then "" else name
 
 [<AutoOpen>]
@@ -50,22 +53,35 @@ module private PipeBuilderUtils =
             | _ -> return! Error $"payload is invalid {payload}"
         }
 
+    let parseAvailability (payload: string) : Result<BridgeConnection, string> =
+        result {
+            match! toJson payload with
+            | JsonObject availability -> return! connection availability
+            | JsonArray _ -> return! Error $"payload is invalid {payload}"
+        }
+
+    let parseDeviceMessage (message: Message) : Result<Messages.DeviceMsg, string> =
+        if MqttTopic.isAvailability message.Topic then
+            parseAvailability message.Payload |> Result.map Messages.Availability
+        else
+            parseState message.Payload |> Result.map Messages.DeviceState
+
     let parseDevice(payload: string) : Result<Device list, string> =
         result {
             match! toJson payload with
             | JsonArray device -> return! devices device
-            | _ -> return! Error "bridge/devices: expected array"
+            | _ -> return! Error $"bridge/devices: expected array but got {payload}"
         }
 
     let stateToEnvelope (toAddress: FriendlyName -> IeeeAddress option)(message: Message): Messages.DeviceEnvelope =
         let envelope =
             result {
                 let! name = message.Topic |> MqttTopic.parseTopic |> FriendlyName.tryParse
-                let! state = parseState message.Payload
+                let! deviceMessage = parseDeviceMessage message
                 let address = toAddress name
                 match address with
                 | Some n ->
-                    return {Messages.DeviceId = IeeeAddress.value n; Messages.Msg = Messages.DeviceMsg.DeviceState state}
+                    return {Messages.DeviceId = IeeeAddress.value n; Messages.Msg = deviceMessage}
                 | _ -> return! Error "not found"
             }
 
@@ -84,6 +100,7 @@ module private PipeBuilderUtils =
         |> (fun devices -> dispatcher <! Messages.DispatcherMsg.DevicesDiscovered devices)
 
     let unboxResultDeviceList(parsed: Result<Device list, string>): Device list seq =
+        log.Debug "unbox result device list"
         match parsed with
         | Ok devices -> Seq.singleton devices
         | Error error ->

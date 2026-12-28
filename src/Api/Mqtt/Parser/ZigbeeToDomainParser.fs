@@ -116,7 +116,7 @@ let deviceState (receivedAt: DateTimeOffset) (e: JsonElement) : Result<DeviceSta
                 |> Option.map (fun value -> property.Name, value))
             |> Map.ofSeq
 
-        Ok { Values = values; ReceivedAt = receivedAt }
+        Ok { Values = values; ReceivedAt = receivedAt; Availability = None }
     | kind -> Error $"device state: expected object, got {kind}"
 
 /// Payload of zigbee2mqtt/bridge/state and zigbee2mqtt/<friendly_name>/availability.

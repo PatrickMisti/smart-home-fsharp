@@ -8,6 +8,7 @@ open Akka.Actor
 open Api.ActorSystem
 open Api.ActorSystem.ShardRegion
 open Api.Builder.Messages
+open Akka.Cluster.Hosting
 open Akka.Cluster.Sharding
 
 module ClusterOptions = 
@@ -37,6 +38,10 @@ module ClusterSharding =
 
     type DeviceShardingKey = class end
     type RuleShardingKey = class end
+
+    // A stopped device actor loses its configuration and ignores states until the next device list.
+    // Battery devices report rarely, so their actors have to survive long idle times.
+    let deviceShardOptions: ShardOptions = ShardOptions(ShouldPassivateIdleEntities = false)
 
     let private propsOf(behavior: Actor<'Msg> -> Cont<'Msg, 'R>) : Props =
         Props.Create(typeof<FunActor<'Msg, 'R>>, behavior)

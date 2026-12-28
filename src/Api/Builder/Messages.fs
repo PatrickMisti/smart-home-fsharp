@@ -3,7 +3,9 @@
 open Shared.Zigbee.Domain
 open Akka.Streams.Dsl
 open Akka
+open Akka.Actor
 open Api.Builder.Utils.GeneralUtils
+open Akka.Persistence.Query
 
 module Connectors =
     type Message = {Topic: string; Payload: string}
@@ -27,7 +29,9 @@ module Messages =
 
     type DeviceMsg =
     | DeviceState of DeviceState
+    | Availability of BridgeConnection
     | Device of Device
+    | RequestCurrentDeviceAndState
     | DeviceRegistered
     | Ack
     | None
@@ -51,6 +55,7 @@ module Messages =
         | ConnectBridge of Result<Source<Message,NotUsed>, exn>
         | ConnectWildCard of Result<Source<Message, NotUsed>, exn>
         | DevicesDiscovered of DeviceArc list
+        | PublishCommand of topic: string * payload: string
         | MqttDied
 
     type RuleEnvelope = {
@@ -59,4 +64,11 @@ module Messages =
     }
 
 
+    type DeviceOverviewMsg =
+    | SubscribeDevices of subscriber: IActorRef
+
+    type RequestMsg =
+    | GetCurrentDevice of Device
+    | GetCurrentDeviceState of DeviceState
+    | GetCurrentDeviceAndState of Device * DeviceState
 

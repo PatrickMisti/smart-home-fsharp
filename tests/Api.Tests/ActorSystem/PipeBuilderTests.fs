@@ -52,6 +52,24 @@ type PipeBuilderTests() =
         TestData.confirmDevices shard TestData.devices |> ignore
 
     [<Fact>]
+    member this.``Availability is sent as availability and not as device state``() =
+        let shard = this.CreateTestProbe()
+        let device = TestData.devices.Head
+        let message =
+            { Topic = $"zigbee2mqtt/{FriendlyName.value device.FriendlyName}/availability"
+              Payload = """{ "state": "online" }""" }
+
+        PipeBuilder.buildPipeState
+            (Source.Single message)
+            (fun name -> if name = device.FriendlyName then Some device.Address else Option.None)
+            shard.Ref
+            (this.Sys.Materializer())
+        |> ignore
+
+        shard.ExpectMsg { DeviceId = IeeeAddress.value device.Address; Msg = Availability Online } |> ignore
+        shard.Reply Ack
+
+    [<Fact>]
     member this.``Payload that is not a device list is skipped``() =
         task {
             let shard = this.CreateTestProbe()

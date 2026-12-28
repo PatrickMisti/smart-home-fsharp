@@ -48,6 +48,10 @@ let ``Cluster settings are read from the ClusterConfig section`` () =
     Assert.Equal(4053, settings.Remote.Port)
     Assert.Equal<string array>([| "akka.tcp://smart-home@10.0.0.5:4053" |], settings.ClusterSeeds)
 
+[<Fact>]
+let ``Idle device actors are not stopped`` () =
+    Assert.False ClusterSharding.deviceShardOptions.ShouldPassivateIdleEntities
+
 type DeviceEntityTests() =
     inherit TestKit()
 

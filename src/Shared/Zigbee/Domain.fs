@@ -9,10 +9,14 @@ open System
 type IeeeAddress = private IeeeAddress of string
 
 module IeeeAddress =
+    // Uri.IsHexDigit is not available in Fable.
+    let private isHexDigit (character: char) : bool =
+        "0123456789abcdef".Contains(Char.ToLowerInvariant character)
+
     let tryParse (s: string) : Result<IeeeAddress,string> =
         if s.Length = 18
            && s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-           && s.[2..] |> Seq.forall Uri.IsHexDigit
+           && s.[2..] |> Seq.forall isHexDigit
         then Ok(IeeeAddress(s.ToLowerInvariant()))
         else Error "invalid ieee_address" 
 
@@ -97,6 +101,31 @@ type Device =
       Exposes: Expose list }
 
 module Device =
+    /// All exposes, including those nested in Switch and Composite
+    let rec allExposes (exposes: Expose list) : Expose list =
+        exposes
+        |> List.collect (fun expose ->
+            match expose.Kind with
+            | Switch features
+            | Composite features -> expose :: allExposes features
+            | Numeric _
+            | Enumeration _
+            | Binary _
+            | FreeText -> [ expose ])
+
+    /// Properties that can be read over MQTT. A composite is read as a whole, so its features are left out.
+    let rec gettableProperties (exposes: Expose list) : string list =
+        exposes
+        |> List.collect (fun expose ->
+            match expose.Kind with
+            | Switch features -> gettableProperties features
+            | Composite _
+            | Numeric _
+            | Enumeration _
+            | Binary _
+            | FreeText -> if expose.Meta.Access.Gettable then [ expose.Meta.Property ] else [])
+        |> List.distinct
+
     /// All exposes that can be set over MQTT, including those nested in Switch and Composite
     let rec settableExposes (exposes: Expose list) : Expose list =
         exposes
@@ -108,14 +137,16 @@ module Device =
 
 // ---------- Runtime ----------
 
-/// Last known state of a device, taken from its base topic
-type DeviceState =
-    { Values: Map<string, Scalar>
-      ReceivedAt: DateTimeOffset }
-
 type BridgeConnection =
     | Online
     | Offline
+
+/// Last known state of a device, taken from its base topic
+type DeviceState =
+    { Values: Map<string, Scalar>
+      ReceivedAt: DateTimeOffset
+      /// Comes from the separate availability topic. None until it was reported.
+      Availability: BridgeConnection option }
 
 /// Events from zigbee2mqtt/bridge/event
 type BridgeEvent =
