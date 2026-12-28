@@ -1,4 +1,4 @@
-module UI.Api
+module UI.Backend.SmartHomeApi
 
 open Fable.Remoting.Client
 open Shared

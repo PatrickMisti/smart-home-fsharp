@@ -10,8 +10,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Api.fs" />
-    <Compile Include="App.fs" />
+    <Compile Include="Backend\SmartHomeApi.fs" />
+    <Compile Include="Backend\EventSource.fs" />
+    <Compile Include="Backend\DeviceStream.fs" />
+    <Compile Include="Widgets\BadgeWidget.fs" />
+    <Compile Include="Widgets\PropertyWidget.fs" />
+    <Compile Include="Widgets\ButtonWidget.fs" />
+    <Compile Include="Widgets\DeviceWidget.fs" />
+    <Compile Include="Pages\DevicesPage.fs" />
     <Compile Include="Main.fs" />
   </ItemGroup>
 
