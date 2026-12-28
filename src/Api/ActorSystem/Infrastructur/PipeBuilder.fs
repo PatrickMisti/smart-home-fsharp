@@ -114,7 +114,7 @@ module PipeBuilder =
         fun envelope ->
                     task {
                         try
-                            let! _ = shard.Ask<Messages.DeviceMsg>(envelope, TimeSpan.FromSeconds 3.)
+                            let! _ = shard.Ask<Messages.DeviceMsg>(envelope, TimeSpan.FromSeconds 8.)
                             ()
                         with ex ->
                             log.Warning(ex, "Device {Id} did not answer", envelope.DeviceId)
